@@ -2,6 +2,9 @@ import SwiftUI
 
 struct BoardView: View {
     @Environment(BoardStore.self) private var board
+    @Environment(StarStore.self) private var stars
+    @Environment(\.openWindow) private var openWindow
+    @State private var showPeople = false
 
     var body: some View {
         @Bindable var board = board
@@ -21,6 +24,21 @@ struct BoardView: View {
                         Label("Only mine", systemImage: "person.crop.circle")
                     }
                     .help("Only my issues")
+                }
+                ToolbarItem {
+                    Button { showPeople.toggle() } label: {
+                        Label(board.peopleLabel, systemImage: board.people.isEmpty ? "person.2" : "person.2.fill")
+                            .labelStyle(.titleAndIcon)
+                    }
+                    .help("Filter by assignee")
+                    .popover(isPresented: $showPeople, arrowEdge: .bottom) { PeoplePicker() }
+                }
+                ToolbarItem {
+                    Button { openWindow(id: "starred") } label: {
+                        Label("Starred", systemImage: "star")
+                    }
+                    .badge(stars.stars.count)
+                    .help("Starred issues (⇧⌘S)")
                 }
                 ToolbarItem {
                     Button { Task { await board.refreshIssues() } } label: {
@@ -74,7 +92,7 @@ struct BoardView: View {
                     ContentUnavailableView {
                         Label("No issues match these filters.", systemImage: "line.3.horizontal.decrease.circle")
                     } actions: {
-                        Button("Clear Filters") { board.query = ""; board.onlyMine = false }
+                        Button("Clear Filters") { board.clearFilters() }
                     }
                 } else {
                     ContentUnavailableView(board.sprintId != nil ? "No issues in this sprint." : "No issues in this board view.",

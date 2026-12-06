@@ -4,12 +4,14 @@ import SwiftUI
 struct JiraNativeApp: App {
     @State private var settings = AppSettings()
     @State private var board = BoardStore()
+    @State private var stars = StarStore()
 
     var body: some Scene {
         WindowGroup {
             ContentView()
                 .environment(settings)
                 .environment(board)
+                .environment(stars)
                 .frame(minWidth: 720, minHeight: 480)
         }
         .commands {
@@ -17,6 +19,15 @@ struct JiraNativeApp: App {
                 Button("Refresh") { Task { await board.refreshIssues() } }
                     .keyboardShortcut("r")
             }
+            CommandGroup(after: .windowArrangement) {
+                OpenStarredButton()
+            }
+        }
+
+        Window("Starred", id: "starred") {
+            StarredView()
+                .environment(settings)
+                .environment(stars)
         }
 
         Settings {
@@ -24,5 +35,14 @@ struct JiraNativeApp: App {
                 .environment(settings)
                 .environment(board)
         }
+    }
+}
+
+private struct OpenStarredButton: View {
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Button("Starred") { openWindow(id: "starred") }
+            .keyboardShortcut("s", modifiers: [.command, .shift])
     }
 }

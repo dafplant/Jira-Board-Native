@@ -1,16 +1,19 @@
 import SwiftUI
 
+/// Jira issue-type colours, shared by cards and the starred list.
+let issueTypeColors: [String: Color] = [
+    "bug": .init(hex: 0xE2483D), "story": .init(hex: 0x63BA3C), "task": .init(hex: 0x4BADE8),
+    "epic": .init(hex: 0x904EE2), "sub-task": .init(hex: 0x8993A4), "subtask": .init(hex: 0x8993A4),
+    "spike": .init(hex: 0xF5A623),
+]
+
 struct CardView: View {
     @Environment(BoardStore.self) private var board
     @Environment(AppSettings.self) private var settings
+    @Environment(StarStore.self) private var stars
     @Environment(\.openURL) private var openURL
     let issue: Issue
 
-    private static let typeColors: [String: Color] = [
-        "bug": .init(hex: 0xE2483D), "story": .init(hex: 0x63BA3C), "task": .init(hex: 0x4BADE8),
-        "epic": .init(hex: 0x904EE2), "sub-task": .init(hex: 0x8993A4), "subtask": .init(hex: 0x8993A4),
-        "spike": .init(hex: 0xF5A623),
-    ]
     private static let priorities: [String: (String, Color)] = [
         "highest": ("⇈", .init(hex: 0xD04437)), "high": ("↑", .init(hex: 0xE2483D)),
         "medium": ("=", .init(hex: 0xE97F33)), "low": ("↓", .init(hex: 0x2A8735)),
@@ -39,13 +42,20 @@ struct CardView: View {
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 6) {
                 RoundedRectangle(cornerRadius: 3)
-                    .fill(Self.typeColors[type.lowercased()] ?? .gray)
+                    .fill(issueTypeColors[type.lowercased()] ?? .gray)
                     .frame(width: 12, height: 12)
                     .help(type)
                     .accessibilityLabel(type)
                 Text(issue.key)
                     .font(.caption.monospaced())
                     .foregroundStyle(.secondary)
+                if stars.isStarred(issue.key) {
+                    Image(systemName: "star.fill")
+                        .font(.caption2)
+                        .foregroundStyle(.yellow)
+                        .help("Starred")
+                        .accessibilityLabel("Starred")
+                }
                 ForEach(f.labels.prefix(2), id: \.self) { label in
                     Text(label)
                         .font(.caption2)
@@ -74,6 +84,7 @@ struct CardView: View {
         .onTapGesture { if let jiraURL { openURL(jiraURL) } }
         .contextMenu {
             if let jiraURL { Button("Open in Jira") { openURL(jiraURL) } }
+            Button(stars.isStarred(issue.key) ? "Unstar" : "Star") { stars.toggle(issue) }
             Button("Copy Key") {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(issue.key, forType: .string)

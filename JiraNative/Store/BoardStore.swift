@@ -5,6 +5,8 @@ import Observation
 @Observable
 final class BoardStore {
     static let refreshInterval: Duration = .seconds(15 * 60)
+    /// Account id used for "Unassigned" in the people filter.
+    static let unassigned = "none"
 
     var boardName = ""
     var me: JiraUser?
@@ -14,11 +16,15 @@ final class BoardStore {
     /// nil: the board has no sprints (Kanban). Empty: a Scrum board with no active sprint.
     var sprints: [Sprint]? = []
     var sprintId: Int?
-    var issues: [Issue] = []
+    var issues: [Issue] = [] { didSet { pruneStalePeople() } }
 
     var query = ""
     var onlyMine = UserDefaults.standard.bool(forKey: "filter.mine") {
         didSet { UserDefaults.standard.set(onlyMine, forKey: "filter.mine") }
+    }
+    /// Picked assignees (account ids, or `unassigned`). Empty means everyone.
+    var people = Set(UserDefaults.standard.stringArray(forKey: "filter.people") ?? []) {
+        didSet { UserDefaults.standard.set(Array(people), forKey: "filter.people") }
     }
 
     var isLoading = false
@@ -30,7 +36,8 @@ final class BoardStore {
 
     func configure(_ settings: AppSettings) {
         client = settings.client
-        boardId = Int(settings.boardId.trimmingCharacters(in: .whitespaces)) ?? 0
+        let id = Int(settings.boardId.trimmingCharacters(in: .whitespaces)) ?? 0
+        if id != boardId { boardId = id; restoreCache() }
     }
 
     // MARK: Loading
@@ -55,11 +62,13 @@ final class BoardStore {
             } catch let e as JiraError where e.status == 400 {
                 sprints = nil // board doesn't support sprints (Kanban)
             }
+            // Keep the sprint picked last time (from cache) if it's still active.
             if !(sprints ?? []).contains(where: { $0.id == sprintId }) { sprintId = sprints?.first?.id }
             try await fetchIssues()
             error = nil
         } catch {
-            self.error = error.localizedDescription
+            // With a cached board on screen this shows as a banner, not a blank page.
+            self.error = columns.isEmpty ? error.localizedDescription : "Couldn't refresh board: \(error.localizedDescription)"
         }
     }
 
@@ -92,6 +101,7 @@ final class BoardStore {
         }
         issues = try await client.pageAll(path, as: Issue.self)
         lastLoad = .now
+        saveCache()
     }
 
     /// Reloads issues every 15 minutes while the task is alive (tie it to the view with `.task`).
@@ -103,13 +113,73 @@ final class BoardStore {
         }
     }
 
+    // MARK: Cache
+    // The last loaded board, drawn instantly on launch while the fresh copy loads.
+
+    private struct Cache: Codable {
+        static let version = 1
+        var v: Int
+        var boardId: Int
+        var boardName: String
+        var me: JiraUser?
+        var estField: String?
+        var estLabel: String
+        var sprints: [Sprint]?
+        var sprintId: Int?
+        var columns: [BoardColumn]
+        var issues: [Issue]
+        var lastLoad: Date?
+    }
+
+    private static var cacheURL: URL {
+        URL.applicationSupportDirectory.appending(path: "JiraNative/board-cache.json")
+    }
+
+    private func saveCache() {
+        let cache = Cache(v: Cache.version, boardId: boardId, boardName: boardName, me: me, estField: estField,
+                          estLabel: estLabel, sprints: sprints, sprintId: sprintId, columns: columns,
+                          issues: issues, lastLoad: lastLoad)
+        do {
+            let url = Self.cacheURL
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try JSONEncoder().encode(cache).write(to: url, options: .atomic)
+        } catch {
+            // No cache just means no instant load next launch.
+        }
+    }
+
+    private func restoreCache() {
+        guard let data = try? Data(contentsOf: Self.cacheURL),
+              let c = try? JSONDecoder().decode(Cache.self, from: data),
+              c.v == Cache.version, c.boardId == boardId else {
+            boardName = ""; columns = []; issues = []; sprints = []; sprintId = nil; lastLoad = nil
+            return
+        }
+        boardName = c.boardName
+        me = c.me
+        estField = c.estField
+        estLabel = c.estLabel
+        sprints = c.sprints
+        sprintId = c.sprintId
+        columns = c.columns
+        issues = c.issues
+        lastLoad = c.lastLoad
+    }
+
     // MARK: Filtering
 
-    var hasFilters: Bool { !query.isEmpty || onlyMine }
+    var hasFilters: Bool { !query.isEmpty || onlyMine || !people.isEmpty }
+
+    func clearFilters() {
+        query = ""
+        onlyMine = false
+        people = []
+    }
 
     func isVisible(_ issue: Issue) -> Bool {
         let f = issue.fields
         if onlyMine && f.assignee?.accountId != me?.accountId { return false }
+        if !people.isEmpty && !people.contains(f.assignee?.accountId ?? Self.unassigned) { return false }
         let terms = query.lowercased().split(whereSeparator: \.isWhitespace)
         if !terms.isEmpty {
             let hay = "\(issue.key) \(f.summary) \(f.labels.joined(separator: " ")) \(f.parent?.fields?.summary ?? "")".lowercased()
@@ -138,5 +208,48 @@ final class BoardStore {
 
     var currentSprintName: String? {
         sprints?.first { $0.id == sprintId }?.name
+    }
+
+    // MARK: People
+
+    struct Person: Identifiable {
+        var id: String
+        var user: JiraUser?
+        var count: Int
+        var name: String { user?.displayName ?? "Unassigned" }
+    }
+
+    /// Everyone with issues on the board: me first, then A–Z, Unassigned last.
+    var boardPeople: [Person] {
+        var byId: [String: Person] = [:]
+        for issue in issues {
+            let user = issue.fields.assignee
+            let id = user?.accountId ?? Self.unassigned
+            byId[id, default: Person(id: id, user: user, count: 0)].count += 1
+        }
+        let meId = me?.accountId
+        return byId.values.sorted { a, b in
+            if (a.id == meId) != (b.id == meId) { return a.id == meId }
+            if (a.id == Self.unassigned) != (b.id == Self.unassigned) { return b.id == Self.unassigned }
+            return a.name.localizedCaseInsensitiveCompare(b.name) == .orderedAscending
+        }
+    }
+
+    var peopleLabel: String {
+        let picked = boardPeople.filter { people.contains($0.id) }
+        switch picked.count {
+        case 0: return "Everyone"
+        case 1: return picked[0].name
+        default: return "\(picked.count) people"
+        }
+    }
+
+    /// Drop picks for people with nothing on the board, so the board can't get stuck empty
+    /// with no avatar left to un-toggle.
+    private func pruneStalePeople() {
+        guard !people.isEmpty, !issues.isEmpty else { return }
+        let present = Set(issues.map { $0.fields.assignee?.accountId ?? Self.unassigned })
+        let kept = people.intersection(present)
+        if kept != people { people = kept }
     }
 }
