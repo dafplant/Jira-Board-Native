@@ -1,0 +1,122 @@
+import SwiftUI
+
+struct CardView: View {
+    @Environment(BoardStore.self) private var board
+    @Environment(AppSettings.self) private var settings
+    @Environment(\.openURL) private var openURL
+    let issue: Issue
+
+    private static let typeColors: [String: Color] = [
+        "bug": .init(hex: 0xE2483D), "story": .init(hex: 0x63BA3C), "task": .init(hex: 0x4BADE8),
+        "epic": .init(hex: 0x904EE2), "sub-task": .init(hex: 0x8993A4), "subtask": .init(hex: 0x8993A4),
+        "spike": .init(hex: 0xF5A623),
+    ]
+    private static let priorities: [String: (String, Color)] = [
+        "highest": ("⇈", .init(hex: 0xD04437)), "high": ("↑", .init(hex: 0xE2483D)),
+        "medium": ("=", .init(hex: 0xE97F33)), "low": ("↓", .init(hex: 0x2A8735)),
+        "lowest": ("⇊", .init(hex: 0x57A55A)),
+    ]
+
+    private var jiraURL: URL? {
+        settings.siteURL?.appending(path: "browse/\(issue.key)")
+    }
+
+    var body: some View {
+        let f = issue.fields
+        let type = f.issuetype?.name ?? ""
+        VStack(alignment: .leading, spacing: 6) {
+            if let parent = f.parentLabel {
+                Text(parent)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Text(f.summary)
+                .font(.callout)
+                .strikethrough(f.isDone, color: .secondary)
+                .foregroundStyle(f.isDone ? .secondary : .primary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 6) {
+                RoundedRectangle(cornerRadius: 3)
+                    .fill(Self.typeColors[type.lowercased()] ?? .gray)
+                    .frame(width: 12, height: 12)
+                    .help(type)
+                    .accessibilityLabel(type)
+                Text(issue.key)
+                    .font(.caption.monospaced())
+                    .foregroundStyle(.secondary)
+                ForEach(f.labels.prefix(2), id: \.self) { label in
+                    Text(label)
+                        .font(.caption2)
+                        .padding(.horizontal, 5).padding(.vertical, 1)
+                        .background(.quaternary, in: Capsule())
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                if let p = f.priority, let (icon, color) = Self.priorities[p.name.lowercased()] {
+                    Text(icon).foregroundStyle(color).help(p.name).accessibilityLabel("\(p.name) priority")
+                }
+                if let est = board.estimate(for: issue) {
+                    Text(est)
+                        .font(.caption.monospacedDigit())
+                        .padding(.horizontal, 5).padding(.vertical, 1)
+                        .background(.quaternary, in: Capsule())
+                        .help(board.estLabel)
+                }
+                AvatarView(user: f.assignee, size: 22)
+            }
+        }
+        .padding(10)
+        .background(.background, in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.separator))
+        .contentShape(RoundedRectangle(cornerRadius: 8))
+        .onTapGesture { if let jiraURL { openURL(jiraURL) } }
+        .contextMenu {
+            if let jiraURL { Button("Open in Jira") { openURL(jiraURL) } }
+            Button("Copy Key") {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(issue.key, forType: .string)
+            }
+        }
+    }
+}
+
+struct AvatarView: View {
+    let user: JiraUser?
+    var size: CGFloat = 24
+
+    var body: some View {
+        Group {
+            if let user {
+                AsyncImage(url: user.avatarURL) { image in
+                    image.resizable().scaledToFill()
+                } placeholder: {
+                    Text(Self.initials(user.displayName))
+                        .font(.system(size: size * 0.4, weight: .semibold))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(.quaternary)
+                }
+                .clipShape(Circle())
+                .help(user.displayName)
+                .accessibilityLabel(user.displayName)
+            } else {
+                Circle()
+                    .strokeBorder(.secondary, style: StrokeStyle(lineWidth: 1, dash: [2]))
+                    .help("Unassigned")
+                    .accessibilityLabel("Unassigned")
+            }
+        }
+        .frame(width: size, height: size)
+    }
+
+    static func initials(_ name: String) -> String {
+        name.split(whereSeparator: \.isWhitespace).prefix(2).compactMap(\.first).map(String.init).joined().uppercased()
+    }
+}
+
+extension Color {
+    init(hex: UInt32) {
+        self.init(red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
+    }
+}
