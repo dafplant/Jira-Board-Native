@@ -24,7 +24,7 @@ The project uses Xcode's synchronized folders, so new `.swift` files under `Jira
 ## Roadmap
 1. ~~Settings, client, read-only board~~
 2. ~~People filter, stars, offline cache~~
-3. Issue detail (ADF renderer)
+3. ~~Issue detail (ADF renderer)~~
 4. Transitions (drag + sheet), assignment, work log
 5. Comments: create/edit/reply, mentions, images
 6. Menu bar extra, notifications

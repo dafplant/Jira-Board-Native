@@ -34,24 +34,40 @@ nonisolated struct JiraClient: Sendable {
         }
     }
 
+    /// Raw bytes of an attachment. Jira redirects to a signed media URL; the redirect
+    /// drops the Authorization header so the credentials never leave the Jira site.
+    func attachmentData(id: String) async throws -> Data {
+        let req = try request("rest/api/3/attachment/content/\(id)", method: "GET", body: nil, accept: "*/*")
+        return try await perform(req, delegate: StripAuthOnRedirect())
+    }
+
     private func send<T: Decodable>(_ path: String, method: String, body: Data?) async throws -> T {
+        let data = try await perform(request(path, method: method, body: body), delegate: nil)
+        return try JSONDecoder().decode(T.self, from: data.isEmpty ? Data("null".utf8) : data)
+    }
+
+    private func request(_ path: String, method: String, body: Data?, accept: String = "application/json") throws -> URLRequest {
         guard let url = URL(string: path, relativeTo: baseURL) else {
             throw JiraError(status: 0, message: "Bad URL: \(path)")
         }
         var req = URLRequest(url: url)
         req.httpMethod = method
         req.setValue(authHeader, forHTTPHeaderField: "Authorization")
-        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        req.setValue(accept, forHTTPHeaderField: "Accept")
         if let body {
             req.httpBody = body
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
-        let (data, res) = try await URLSession.shared.data(for: req)
+        return req
+    }
+
+    private func perform(_ req: URLRequest, delegate: URLSessionTaskDelegate?) async throws -> Data {
+        let (data, res) = try await URLSession.shared.data(for: req, delegate: delegate)
         let status = (res as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {
             throw JiraError(status: status, message: Self.errorMessage(data) ?? "HTTP \(status)")
         }
-        return try JSONDecoder().decode(T.self, from: data.isEmpty ? Data("null".utf8) : data)
+        return data
     }
 
     private static func errorMessage(_ data: Data) -> String? {
@@ -59,5 +75,18 @@ nonisolated struct JiraClient: Sendable {
         guard let b = try? JSONDecoder().decode(Body.self, from: data) else { return nil }
         let msgs = (b.errorMessages ?? []) + (b.errors.map { Array($0.values) } ?? [])
         return msgs.isEmpty ? nil : msgs.joined(separator: "; ")
+    }
+}
+
+/// Removes the Authorization header when a redirect leaves the original host.
+nonisolated final class StripAuthOnRedirect: NSObject, URLSessionTaskDelegate, Sendable {
+    // Completion-handler form: the async form crashes the Swift 6.2 compiler (ObjC thunk).
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void) {
+        var next = request
+        if request.url?.host != task.originalRequest?.url?.host {
+            next.setValue(nil, forHTTPHeaderField: "Authorization")
+        }
+        completionHandler(next)
     }
 }

@@ -48,6 +48,15 @@ struct BoardView: View {
                     .help(board.lastLoad.map { "Updated \($0.formatted(date: .omitted, time: .shortened))" } ?? "Refresh")
                 }
             }
+            .inspector(isPresented: Binding(
+                get: { board.selectedKey != nil },
+                set: { if !$0 { board.selectedKey = nil } }
+            )) {
+                if let key = board.selectedKey {
+                    IssueDetailView(key: key, onOpen: { board.selectedKey = $0 }, onClose: { board.selectedKey = nil })
+                        .inspectorColumnWidth(min: 380, ideal: 520, max: 900)
+                }
+            }
             .overlay(alignment: .bottom) {
                 if let error = board.error {
                     ErrorBanner(message: error) { board.error = nil }

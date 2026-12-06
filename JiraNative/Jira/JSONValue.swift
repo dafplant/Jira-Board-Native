@@ -39,6 +39,21 @@ nonisolated enum JSONValue: Codable, Hashable, Sendable {
         }
     }
 
+    // MARK: Object access (used for ADF documents)
+
+    subscript(key: String) -> JSONValue? {
+        if case .object(let o) = self { o[key] } else { nil }
+    }
+
+    var array: [JSONValue] {
+        if case .array(let a) = self { a } else { [] }
+    }
+
+    /// ADF node type ("paragraph", "text", …).
+    var nodeType: String { self["type"]?.string ?? "" }
+    var attrs: JSONValue? { self["attrs"] }
+    var content: [JSONValue] { self["content"]?.array ?? [] }
+
     var string: String? {
         switch self {
         case .string(let s): s

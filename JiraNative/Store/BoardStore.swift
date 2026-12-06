@@ -27,6 +27,9 @@ final class BoardStore {
         didSet { UserDefaults.standard.set(Array(people), forKey: "filter.people") }
     }
 
+    /// The issue shown in the inspector.
+    var selectedKey: String?
+
     var isLoading = false
     var error: String?
     var lastLoad: Date?

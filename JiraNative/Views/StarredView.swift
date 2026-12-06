@@ -5,6 +5,7 @@ struct StarredView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(StarStore.self) private var stars
     @Environment(\.openURL) private var openURL
+    @Environment(\.openWindow) private var openWindow
 
     private enum Loaded { case issue(Issue), failed(String) }
     @State private var loaded: [String: Loaded] = [:]
@@ -80,8 +81,9 @@ struct StarredView: View {
         }
         .padding(.vertical, 2)
         .contentShape(Rectangle())
-        .onTapGesture { open(star.key) }
+        .onTapGesture { openWindow(id: "issue", value: star.key) }
         .contextMenu {
+            Button("Open") { openWindow(id: "issue", value: star.key) }
             Button("Open in Jira") { open(star.key) }
             Button("Unstar") { stars.unstar(star.key) }
         }

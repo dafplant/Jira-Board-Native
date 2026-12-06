@@ -11,7 +11,9 @@ struct CardView: View {
     @Environment(BoardStore.self) private var board
     @Environment(AppSettings.self) private var settings
     @Environment(StarStore.self) private var stars
+    @Environment(DetailStore.self) private var details
     @Environment(\.openURL) private var openURL
+    @Environment(\.openWindow) private var openWindow
     let issue: Issue
 
     private static let priorities: [String: (String, Color)] = [
@@ -79,10 +81,17 @@ struct CardView: View {
         }
         .padding(10)
         .background(.background, in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.separator))
+        .overlay {
+            let selected = board.selectedKey == issue.key
+            RoundedRectangle(cornerRadius: 8)
+                .strokeBorder(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.separator), lineWidth: selected ? 2 : 1)
+        }
         .contentShape(RoundedRectangle(cornerRadius: 8))
-        .onTapGesture { if let jiraURL { openURL(jiraURL) } }
+        .onTapGesture { board.selectedKey = issue.key }
+        .onHover { inside in if inside { details.prefetch(issue.key, estField: board.estField) } }
+        .accessibilityAddTraits(.isButton)
         .contextMenu {
+            Button("Open in New Window") { openWindow(id: "issue", value: issue.key) }
             if let jiraURL { Button("Open in Jira") { openURL(jiraURL) } }
             Button(stars.isStarred(issue.key) ? "Unstar" : "Star") { stars.toggle(issue) }
             Button("Copy Key") {
