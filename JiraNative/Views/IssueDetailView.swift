@@ -22,6 +22,15 @@ struct IssueDetailView: View {
     }
     @State private var phase: Phase = .loading
 
+    // Editing
+    @State private var prompter = TransitionPrompter()
+    @State private var transitions: [Transition] = []
+    @State private var working = false
+    @State private var showAssign = false
+    @State private var showLogWork = false
+    @State private var showRemaining = false
+    @State private var actionError: String?
+
     var body: some View {
         Group {
             switch phase {
@@ -40,6 +49,64 @@ struct IssueDetailView: View {
             }
         }
         .task(id: key) { await load(fresh: false) }
+        .task(id: "\(key)|\(loadedIssue?.fields.status.id ?? "")") { await loadTransitions() }
+        // A change made elsewhere (a drag on the board) shows here too.
+        .onChange(of: boardCopy.map(Self.signature)) { _, now in
+            if let now, let loaded = loadedIssue, Self.signature(loaded) != now { Task { await load(fresh: true) } }
+        }
+        .transitionSheet(prompter)
+        .alert("Couldn't save", isPresented: Binding(get: { actionError != nil }, set: { if !$0 { actionError = nil } })) {
+            Button("OK") {}
+        } message: {
+            Text(actionError ?? "")
+        }
+    }
+
+    private var loadedIssue: Issue? {
+        if case .loaded(let d, _) = phase { d.issue } else { nil }
+    }
+
+    private var boardCopy: Issue? { board.issues.first { $0.key == key } }
+
+    private static func signature(_ issue: Issue) -> String {
+        "\(issue.fields.status.id)|\(issue.fields.assignee?.accountId ?? "")"
+    }
+
+    private func loadTransitions() async {
+        guard loadedIssue != nil else { return }
+        transitions = (try? await board.transitions(for: key)) ?? []
+    }
+
+    /// Patches the shown copy right away, then reloads it from Jira.
+    private func applied(_ change: (inout IssueFields) -> Void) async {
+        if case .loaded(var d, let rich) = phase {
+            change(&d.issue.fields)
+            phase = .loaded(d, rich)
+        }
+        details.invalidate(key)
+        await load(fresh: true)
+    }
+
+    private func run(_ action: () async throws -> Void) async {
+        working = true
+        defer { working = false }
+        do { try await action() } catch { actionError = error.localizedDescription }
+    }
+
+    private func transition(_ issue: Issue, _ t: Transition) async {
+        await run {
+            if let status = try await board.transition(issue, to: .transition(id: t.id), prompt: prompter.ask) {
+                await applied { $0.status = status }
+            }
+        }
+    }
+
+    private func assign(_ user: JiraUser?) async {
+        showAssign = false
+        await run {
+            try await board.assign(key, to: user)
+            await applied { $0.assignee = user }
+        }
     }
 
     private func load(fresh: Bool) async {
@@ -145,8 +212,41 @@ struct IssueDetailView: View {
     private func fieldsGrid(_ d: IssueDetail) -> some View {
         let f = d.issue.fields
         return Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 16, verticalSpacing: 10) {
-            field("Status") { StatusBadge(status: f.status) }
-            field("Assignee") { PersonLabel(user: f.assignee, empty: "Unassigned") }
+            field("Status") {
+                HStack(spacing: 8) {
+                    StatusBadge(status: f.status)
+                    let moves = transitions.filter { $0.to.id != f.status.id }
+                    if !moves.isEmpty {
+                        Menu("Move") {
+                            ForEach(moves) { t in
+                                Button(t.label) { Task { await transition(d.issue, t) } }
+                            }
+                        }
+                        .menuStyle(.borderlessButton)
+                        .fixedSize()
+                        .disabled(working)
+                        .help("Change status")
+                    }
+                    if working { ProgressView().controlSize(.small) }
+                }
+            }
+            field("Assignee") {
+                Button { showAssign = true } label: {
+                    HStack(spacing: 4) {
+                        PersonLabel(user: f.assignee, empty: "Unassigned")
+                        Image(systemName: "chevron.down").font(.caption2).foregroundStyle(.secondary)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(working)
+                .help("Assign")
+                .popover(isPresented: $showAssign, arrowEdge: .bottom) {
+                    AssignPicker(key: key, current: f.assignee, reporter: d.reporter) { user in
+                        Task { await assign(user) }
+                    }
+                }
+            }
             field("Reporter") { PersonLabel(user: d.reporter, empty: "—") }
             field("Priority") { Text(f.priority?.name ?? "—") }
             if let estField = board.estField {
@@ -154,8 +254,27 @@ struct IssueDetailView: View {
                     Text(board.estimate(for: d.issue) ?? "—")
                 }
             }
-            if let tt = d.timeTracking {
-                field("Time tracking") { TimeTrackingView(tt: tt) }
+            field("Time tracking") {
+                VStack(alignment: .leading, spacing: 6) {
+                    if let tt = d.timeTracking { TimeTrackingView(tt: tt) }
+                    HStack {
+                        Button("Log Time…") { showLogWork = true }
+                        Button("Set Remaining…") { showRemaining = true }
+                    }
+                    .controlSize(.small)
+                }
+                .sheet(isPresented: $showLogWork) {
+                    LogWorkSheet(key: key, tt: d.timeTracking) { seconds, started, remaining, desc in
+                        try await board.logWork(key, seconds: seconds, started: started, remaining: remaining, description: desc)
+                        Task { await applied { _ in } }
+                    }
+                }
+                .sheet(isPresented: $showRemaining) {
+                    RemainingSheet(key: key, tt: d.timeTracking) { remaining in
+                        try await board.setRemaining(key, remaining)
+                        Task { await applied { _ in } }
+                    }
+                }
             }
             if !f.labels.isEmpty {
                 field("Labels") {
@@ -283,4 +402,10 @@ enum JiraDate {
     }()
 
     static func parse(_ s: String) -> Date? { formatter.date(from: s) }
+
+    /// For writes (e.g. a worklog's `started`). Seconds are dropped, like Jira's own dialog.
+    static func format(_ d: Date) -> String {
+        let minute = Calendar.current.dateInterval(of: .minute, for: d)?.start ?? d
+        return formatter.string(from: minute)
+    }
 }

@@ -87,7 +87,18 @@ struct CardView: View {
                 .strokeBorder(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.separator), lineWidth: selected ? 2 : 1)
         }
         .contentShape(RoundedRectangle(cornerRadius: 8))
+        .opacity(board.busyKeys.contains(issue.key) ? 0.55 : 1)
+        .overlay(alignment: .topTrailing) {
+            if board.busyKeys.contains(issue.key) { ProgressView().controlSize(.small).padding(6) }
+        }
         .onTapGesture { board.selectedKey = issue.key }
+        .draggable(issue.key) {
+            Text("\(issue.key)  \(f.summary)")
+                .lineLimit(1)
+                .frame(maxWidth: 260, alignment: .leading)
+                .padding(8)
+                .background(.background, in: RoundedRectangle(cornerRadius: 6))
+        }
         .onHover { inside in if inside { details.prefetch(issue.key, estField: board.estField) } }
         .accessibilityAddTraits(.isButton)
         .contextMenu {

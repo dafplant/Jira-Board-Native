@@ -20,6 +20,16 @@ nonisolated struct JiraClient: Sendable {
         try await send(path, method: "GET", body: nil)
     }
 
+    func post<T: Decodable>(_ path: String, json: JSONValue, as: T.Type = T.self) async throws -> T {
+        try await send(path, method: "POST", body: JSONEncoder().encode(json))
+    }
+
+    /// For writes whose response body isn't needed (often 204 No Content).
+    func send(_ path: String, method: String, json: JSONValue? = nil) async throws {
+        let body = try json.map { try JSONEncoder().encode($0) }
+        _ = try await perform(request(path, method: method, body: body), delegate: nil)
+    }
+
     /// Fetches every page of a paged endpoint. Asks for a large page; Jira caps it if needed.
     func pageAll<T: Codable & Sendable>(_ path: String, as: T.Type = T.self) async throws -> [T] {
         var out: [T] = []

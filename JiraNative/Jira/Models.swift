@@ -4,6 +4,8 @@ nonisolated struct JiraUser: Codable, Hashable, Sendable {
     var accountId: String
     var displayName: String
     var avatarUrls: [String: String]?
+    /// "atlassian" for people; apps and customers have other types.
+    var accountType: String?
 
     var avatarURL: URL? { avatarUrls?["48x48"].flatMap(URL.init(string:)) }
 }

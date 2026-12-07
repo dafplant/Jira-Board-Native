@@ -44,6 +44,11 @@ final class DetailStore {
         return try await load(key, estField: estField)
     }
 
+    /// Drops a hover prefetch made before a change.
+    func invalidate(_ key: String) {
+        prefetched[key] = nil
+    }
+
     /// Hovering a card starts loading it, so the detail is (nearly) ready on click.
     func prefetch(_ key: String, estField: String?) {
         if let hit = prefetched[key], Date.now.timeIntervalSince(hit.at) < Self.prefetchTTL { return }

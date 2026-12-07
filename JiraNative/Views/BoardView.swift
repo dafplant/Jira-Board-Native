@@ -3,8 +3,10 @@ import SwiftUI
 struct BoardView: View {
     @Environment(BoardStore.self) private var board
     @Environment(StarStore.self) private var stars
+    @Environment(DetailStore.self) private var details
     @Environment(\.openWindow) private var openWindow
     @State private var showPeople = false
+    @State private var prompter = TransitionPrompter()
 
     var body: some View {
         @Bindable var board = board
@@ -57,6 +59,7 @@ struct BoardView: View {
                         .inspectorColumnWidth(min: 380, ideal: 520, max: 900)
                 }
             }
+            .transitionSheet(prompter)
             .overlay(alignment: .bottom) {
                 if let error = board.error {
                     ErrorBanner(message: error) { board.error = nil }
@@ -89,7 +92,12 @@ struct BoardView: View {
         return ScrollView(.horizontal) {
             HStack(alignment: .top, spacing: 12) {
                 ForEach(Array(board.columns.enumerated()), id: \.offset) { i, column in
-                    ColumnView(name: column.name, issues: groups[i])
+                    ColumnView(name: column.name, issues: groups[i]) { key in
+                        Task {
+                            await board.move(key, toColumn: i, prompt: prompter.ask)
+                            details.invalidate(key)
+                        }
+                    }
                 }
             }
             .padding(12)
@@ -115,6 +123,9 @@ struct BoardView: View {
 struct ColumnView: View {
     let name: String
     let issues: [Issue]
+    /// A card (by key) was dropped here.
+    let onDrop: (String) -> Void
+    @State private var isTargeted = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -140,6 +151,19 @@ struct ColumnView: View {
         .frame(width: 280)
         .frame(maxHeight: .infinity, alignment: .top)
         .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
+        .overlay {
+            if isTargeted {
+                RoundedRectangle(cornerRadius: 10)
+                    .strokeBorder(.tint, style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
+                    .background(Color.accentColor.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
+            }
+        }
+        .dropDestination(for: String.self) { keys, _ in
+            guard let key = keys.first, !issues.contains(where: { $0.key == key }) else { return false }
+            onDrop(key)
+            return true
+        } isTargeted: { isTargeted = $0 }
+        .animation(.snappy(duration: 0.2), value: issues.map(\.key))
     }
 }
 

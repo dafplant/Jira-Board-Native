@@ -15,7 +15,7 @@ On first launch, open Settings (⌘,) and either fill in the fields or click **I
 ## Layout
 - `App/` app entry, scenes, menu commands
 - `Jira/` `JiraClient` (Basic auth, paging), Codable models
-- `Store/` `AppSettings` (connection settings), `BoardStore` (board state and filters)
+- `Store/` `AppSettings` (connection settings), `BoardStore` (board state and filters; writes in `BoardStore+Actions`), `DetailStore`, `StarStore`
 - `Views/` board, columns, cards, settings
 - `Support/` Keychain and Jira duration helpers
 
@@ -25,7 +25,7 @@ The project uses Xcode's synchronized folders, so new `.swift` files under `Jira
 1. ~~Settings, client, read-only board~~
 2. ~~People filter, stars, offline cache~~
 3. ~~Issue detail (ADF renderer)~~
-4. Transitions (drag + sheet), assignment, work log
+4. ~~Transitions (drag + sheet), assignment, work log~~
 5. Comments: create/edit/reply, mentions, images
 6. Menu bar extra, notifications
 

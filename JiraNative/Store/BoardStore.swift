@@ -30,11 +30,16 @@ final class BoardStore {
     /// The issue shown in the inspector.
     var selectedKey: String?
 
+    /// Cards dropped on a column while their transition runs: key → column index.
+    var pendingMoves: [String: Int] = [:]
+    /// Issues with a write in flight (dimmed on the board).
+    var busyKeys: Set<String> = []
+
     var isLoading = false
     var error: String?
     var lastLoad: Date?
 
-    private var client: JiraClient?
+    private(set) var client: JiraClient?
     private var boardId = 0
 
     func configure(_ settings: AppSettings) {
@@ -138,7 +143,7 @@ final class BoardStore {
         URL.applicationSupportDirectory.appending(path: "JiraNative/board-cache.json")
     }
 
-    private func saveCache() {
+    func saveCache() {
         let cache = Cache(v: Cache.version, boardId: boardId, boardName: boardName, me: me, estField: estField,
                           estLabel: estLabel, sprints: sprints, sprintId: sprintId, columns: columns,
                           issues: issues, lastLoad: lastLoad)
@@ -192,7 +197,8 @@ final class BoardStore {
     }
 
     func columnIndex(_ issue: Issue) -> Int? {
-        columns.firstIndex { $0.statusIds.contains(issue.fields.status.id) }
+        if let pending = pendingMoves[issue.key] { return pending }
+        return columns.firstIndex { $0.statusIds.contains(issue.fields.status.id) }
     }
 
     /// Visible issues grouped by column, keeping Jira's order.
