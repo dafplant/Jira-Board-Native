@@ -51,6 +51,33 @@ nonisolated struct JiraClient: Sendable {
         return try await perform(req, delegate: StripAuthOnRedirect())
     }
 
+    /// Uploads one file to an issue (multipart). Returns the attachments Jira created.
+    func upload(_ file: Data, filename: String, mimeType: String, to issuePath: String) async throws -> [Attachment] {
+        let boundary = "JiraNative-\(UUID().uuidString)"
+        let safeName = filename.replacingOccurrences(of: "\"", with: "_").replacingOccurrences(of: "\r", with: "").replacingOccurrences(of: "\n", with: "")
+        var body = Data()
+        body.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"\(safeName)\"\r\nContent-Type: \(mimeType)\r\n\r\n".utf8))
+        body.append(file)
+        body.append(Data("\r\n--\(boundary)--\r\n".utf8))
+        var req = try request("\(issuePath)/attachments", method: "POST", body: nil)
+        req.httpBody = body
+        req.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+        req.setValue("no-check", forHTTPHeaderField: "X-Atlassian-Token") // Jira's XSRF check for uploads
+        return try await JSONDecoder().decode([Attachment].self, from: perform(req, delegate: nil))
+    }
+
+    /// ADF media nodes need the Media Services UUID, not the attachment id. The content endpoint
+    /// redirects to …/file/<uuid>/binary, so read the Location header without following it.
+    func mediaId(attachmentId: String) async throws -> String {
+        let req = try request("rest/api/3/attachment/content/\(attachmentId)", method: "GET", body: nil, accept: "*/*")
+        let (_, res) = try await URLSession.shared.data(for: req, delegate: DontFollowRedirects())
+        let location = (res as? HTTPURLResponse)?.value(forHTTPHeaderField: "Location") ?? ""
+        guard let match = location.firstMatch(of: /\/file\/([^\/]+)\/binary/) else {
+            throw JiraError(status: 0, message: "Couldn't resolve the uploaded image's media id")
+        }
+        return String(match.1)
+    }
+
     private func send<T: Decodable>(_ path: String, method: String, body: Data?) async throws -> T {
         let data = try await perform(request(path, method: method, body: body), delegate: nil)
         return try JSONDecoder().decode(T.self, from: data.isEmpty ? Data("null".utf8) : data)
@@ -98,5 +125,14 @@ nonisolated final class StripAuthOnRedirect: NSObject, URLSessionTaskDelegate, S
             next.setValue(nil, forHTTPHeaderField: "Authorization")
         }
         completionHandler(next)
+    }
+}
+
+/// Stops at the first redirect so its Location header can be read.
+nonisolated final class DontFollowRedirects: NSObject, URLSessionTaskDelegate, Sendable {
+    // Completion-handler form: the async form crashes the Swift 6.2 compiler (ObjC thunk).
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void) {
+        completionHandler(nil)
     }
 }

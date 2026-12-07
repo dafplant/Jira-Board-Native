@@ -26,7 +26,7 @@ The project uses Xcode's synchronized folders, so new `.swift` files under `Jira
 2. ~~People filter, stars, offline cache~~
 3. ~~Issue detail (ADF renderer)~~
 4. ~~Transitions (drag + sheet), assignment, work log~~
-5. Comments: create/edit/reply, mentions, images
+5. ~~Comments: create/edit/reply, mentions, images~~
 6. Menu bar extra, notifications
 
 Don't test mutations (steps 4–5) against real issues.

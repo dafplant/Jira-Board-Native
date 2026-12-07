@@ -125,4 +125,41 @@ extension BoardStore {
         try await writer().send(Self.issuePath(key), method: "PUT",
                                 json: ["fields": ["timetracking": ["remainingEstimate": .string(remaining)]]])
     }
+
+    // MARK: Comments
+
+    /// Posts a new comment, or replaces `editing`'s body.
+    func saveComment(_ key: String, body: JSONValue, editing commentId: String? = nil) async throws {
+        let path = "\(Self.issuePath(key))/comment"
+        if let commentId {
+            try await writer().send("\(path)/\(commentId)", method: "PUT", json: ["body": body])
+        } else {
+            try await writer().send(path, method: "POST", json: ["body": body])
+        }
+    }
+
+    func deleteComment(_ key: String, id: String) async throws {
+        try await writer().send("\(Self.issuePath(key))/comment/\(id)", method: "DELETE")
+    }
+
+    /// Uploads images to the issue and returns ADF nodes that embed them inline.
+    func uploadImages(_ key: String, _ images: [PendingImage]) async throws -> [JSONValue] {
+        let client = try writer()
+        var nodes: [JSONValue] = []
+        for image in images {
+            let created = try await client.upload(image.data, filename: image.filename, mimeType: image.mimeType, to: Self.issuePath(key))
+            guard let att = created.first else { throw JiraError(status: 0, message: "Upload of \(image.filename) returned nothing") }
+            let mediaId = try await client.mediaId(attachmentId: att.id)
+            nodes.append(ADFBuilder.image(mediaId: mediaId, filename: att.filename))
+        }
+        return nodes
+    }
+
+    /// People who can see the issue, for @mentions (no apps or customers).
+    func mentionableUsers(_ key: String, query: String) async throws -> [JiraUser] {
+        var c = URLComponents()
+        c.queryItems = [.init(name: "issueKey", value: key), .init(name: "query", value: query), .init(name: "maxResults", value: "10")]
+        let users: [JiraUser] = try await writer().get("rest/api/3/user/viewissue/search?\(c.percentEncodedQuery ?? "")")
+        return users.filter { $0.accountType == "atlassian" }
+    }
 }

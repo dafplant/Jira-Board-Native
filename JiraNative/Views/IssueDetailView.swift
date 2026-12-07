@@ -30,6 +30,8 @@ struct IssueDetailView: View {
     @State private var showLogWork = false
     @State private var showRemaining = false
     @State private var actionError: String?
+    @State private var inlineComposer: InlineComposer?
+    @State private var deleting: Comment?
 
     var body: some View {
         Group {
@@ -55,6 +57,12 @@ struct IssueDetailView: View {
             if let now, let loaded = loadedIssue, Self.signature(loaded) != now { Task { await load(fresh: true) } }
         }
         .transitionSheet(prompter)
+        .confirmationDialog("Delete comment?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+                            presenting: deleting) { c in
+            Button("Delete", role: .destructive) { Task { await deleteComment(c) } }
+        } message: { _ in
+            Text("This permanently deletes your comment from Jira. It can't be undone.")
+        }
         .alert("Couldn't save", isPresented: Binding(get: { actionError != nil }, set: { if !$0 { actionError = nil } })) {
             Button("OK") {}
         } message: {
@@ -98,6 +106,19 @@ struct IssueDetailView: View {
             if let status = try await board.transition(issue, to: .transition(id: t.id), prompt: prompter.ask) {
                 await applied { $0.status = status }
             }
+        }
+    }
+
+    private func commentsChanged() async {
+        inlineComposer = nil
+        details.invalidate(key)
+        await load(fresh: true)
+    }
+
+    private func deleteComment(_ c: Comment) async {
+        await run {
+            try await board.deleteComment(key, id: c.id)
+            await commentsChanged()
         }
     }
 
@@ -158,10 +179,11 @@ struct IssueDetailView: View {
                     }
                 }
                 section("Comments (\(comments.count))") {
-                    if comments.isEmpty {
-                        Text("No comments").foregroundStyle(.secondary)
+                    CommentComposer(key: key, mode: .new, onSaved: commentsChanged)
+                    ForEach(comments) { c in
+                        CommentView(comment: c, attachments: d.attachments, issueKey: key, me: board.me?.accountId,
+                                    inline: $inlineComposer, onSaved: commentsChanged, onDelete: { deleting = c })
                     }
-                    ForEach(comments) { CommentView(comment: $0, attachments: d.attachments) }
                 }
             }
             .padding(20)
@@ -364,9 +386,25 @@ struct TimeTrackingView: View {
     }
 }
 
+/// The reply or edit box open under one comment.
+enum InlineComposer: Equatable {
+    case reply(commentId: String)
+    case edit(commentId: String)
+}
+
 struct CommentView: View {
     let comment: Comment
     let attachments: [Attachment]
+    let issueKey: String
+    /// My account id: only my comments can be edited or deleted.
+    let me: String?
+    @Binding var inline: InlineComposer?
+    let onSaved: () async -> Void
+    let onDelete: () -> Void
+
+    @Environment(AppSettings.self) private var settings
+
+    private var isMine: Bool { comment.author?.accountId != nil && comment.author?.accountId == me }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -377,13 +415,47 @@ struct CommentView: View {
                     Text(date.formatted(date: .abbreviated, time: .shortened)).foregroundStyle(.secondary)
                 }
                 if isEdited { Text("· edited").foregroundStyle(.secondary) }
+                Spacer()
+                actions
             }
             .font(.callout)
-            if let body = comment.body { ADFView(doc: body, attachments: attachments) }
+            if inline == .edit(commentId: comment.id), let editable = ADFBuilder.editableText(comment.body) {
+                CommentComposer(key: issueKey, mode: .edit(comment, text: editable.text, mentions: editable.mentions),
+                                onSaved: onSaved, onCancel: { inline = nil })
+            } else if let body = comment.body {
+                ADFView(doc: body, attachments: attachments)
+            }
+            if inline == .reply(commentId: comment.id), let author = comment.author {
+                CommentComposer(key: issueKey, mode: .reply(author), onSaved: onSaved, onCancel: { inline = nil })
+            }
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 8))
+    }
+
+    @ViewBuilder private var actions: some View {
+        HStack(spacing: 10) {
+            if comment.author?.accountId != nil {
+                Button("Reply") { inline = .reply(commentId: comment.id) }
+            }
+            if isMine {
+                if ADFBuilder.editableText(comment.body) != nil {
+                    Button("Edit") { inline = .edit(commentId: comment.id) }
+                } else if let url = editInJiraURL {
+                    Link("Edit in Jira", destination: url)
+                        .help("Has formatting this app can't edit")
+                }
+                Button("Delete", action: onDelete)
+            }
+        }
+        .buttonStyle(.link)
+        .font(.caption)
+    }
+
+    private var editInJiraURL: URL? {
+        settings.siteURL?.appending(path: "browse/\(issueKey)")
+            .appending(queryItems: [.init(name: "focusedCommentId", value: comment.id)])
     }
 
     private var isEdited: Bool {
