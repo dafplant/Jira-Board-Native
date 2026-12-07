@@ -242,7 +242,7 @@ final class ComposerTextView: NSTextView {
             storage.addAttributes([.font: mono, .backgroundColor: NSColor.quaternaryLabelColor], range: r)
         }
         for r in spans.markers { storage.addAttribute(.foregroundColor, value: NSColor.tertiaryLabelColor, range: r) }
-        for r in spans.mentions { storage.addAttribute(.foregroundColor, value: NSColor.controlAccentColor, range: r) }
+        for r in spans.mentions { storage.addAttribute(.foregroundColor, value: NSColor(Theme.accent), range: r) }
         storage.endEditing()
         typingAttributes = [.font: base, .foregroundColor: NSColor.textColor]
         codeBlocks = spans.blocks
@@ -342,8 +342,8 @@ struct CommentComposer: View {
                             .allowsHitTesting(false)
                     }
                 }
-                .background(.background, in: RoundedRectangle(cornerRadius: 6))
-                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.separator))
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: 6))
+                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.controlBorder))
             if model.isMentioning { suggestionList }
             if !model.images.isEmpty { imageStrip }
             HStack(spacing: 8) {
@@ -381,7 +381,7 @@ struct CommentComposer: View {
                         Spacer()
                     }
                     .padding(.horizontal, 8).padding(.vertical, 4)
-                    .background(i == model.active ? Color.accentColor.opacity(0.2) : .clear, in: RoundedRectangle(cornerRadius: 4))
+                    .background(i == model.active ? Theme.accent.opacity(0.2) : .clear, in: RoundedRectangle(cornerRadius: 4))
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).pointerStyle(.link)

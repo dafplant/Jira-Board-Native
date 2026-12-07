@@ -14,7 +14,15 @@ struct CardView: View {
     @Environment(DetailStore.self) private var details
     @Environment(\.openURL) private var openURL
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hovering = false
     let issue: Issue
+
+    private static let priorities: [String: (String, Color)] = [
+        "highest": ("⇈", .init(hex: 0xD04437)), "high": ("↑", .init(hex: 0xE2483D)),
+        "medium": ("=", .init(hex: 0xE97F33)), "low": ("↓", .init(hex: 0x2A8735)),
+        "lowest": ("⇊", .init(hex: 0x57A55A)),
+    ]
 
     private var jiraURL: URL? {
         settings.siteURL?.appending(path: "browse/\(issue.key)")
@@ -23,67 +31,70 @@ struct CardView: View {
     var body: some View {
         let f = issue.fields
         let type = f.issuetype?.name ?? ""
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             if let parent = f.parentLabel {
                 Text(parent)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.muted)
                     .lineLimit(1)
             }
             Text(f.summary)
                 .font(.callout)
-                .strikethrough(f.isDone, color: .secondary)
-                .foregroundStyle(f.isDone ? .secondary : .primary)
+                .foregroundStyle(Theme.text)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 6) {
-                let chip = Theme.typeChip(type)
-                Text(issue.key)
-                    .font(.caption.monospaced().weight(.bold))
-                    .foregroundStyle(chip.text)
-                    .padding(.horizontal, 6).padding(.vertical, 2)
-                    .background(chip.background, in: RoundedRectangle(cornerRadius: 5))
+                RoundedRectangle(cornerRadius: 3)
+                    .fill(issueTypeColors[type.lowercased()] ?? .gray)
+                    .frame(width: 14, height: 14)
                     .help(type)
-                    .accessibilityLabel("\(type) \(issue.key)")
+                    .accessibilityLabel(type)
+                Text(issue.key)
+                    .font(.caption)
+                    .strikethrough(f.isDone)
+                    .foregroundStyle(Theme.muted)
                 if stars.isStarred(issue.key) {
                     Image(systemName: "star.fill")
                         .font(.caption2)
-                        .foregroundStyle(.yellow)
+                        .foregroundStyle(Theme.star)
                         .help("Starred")
                         .accessibilityLabel("Starred")
                 }
                 ForEach(f.labels.prefix(2), id: \.self) { label in
                     Text(label)
                         .font(.caption2)
-                        .padding(.horizontal, 5).padding(.vertical, 1)
-                        .foregroundStyle(Theme.pillText)
-                        .background(Theme.pill, in: Capsule())
+                        .padding(.horizontal, 4).padding(.vertical, 1)
+                        .foregroundStyle(Theme.muted)
+                        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 3))
                         .lineLimit(1)
                 }
                 Spacer(minLength: 0)
-                if let p = f.priority, let (icon, color) = Theme.priorities[p.name.lowercased()] {
+                if let p = f.priority, let (icon, color) = Self.priorities[p.name.lowercased()] {
                     Text(icon).fontWeight(.bold).foregroundStyle(color).help(p.name).accessibilityLabel("\(p.name) priority")
                 }
                 if let est = board.estimate(for: issue) {
                     Text(est)
                         .font(.caption.monospacedDigit())
-                        .foregroundStyle(Theme.pillText)
+                        .foregroundStyle(Theme.muted)
                         .padding(.horizontal, 6).padding(.vertical, 1)
-                        .background(Theme.pill, in: Capsule())
+                        .background(Theme.panel, in: Capsule())
                         .help(board.estLabel)
                 }
-                AvatarView(user: f.assignee, size: 22)
+                AvatarView(user: f.assignee, size: 24)
             }
         }
-        .padding(.horizontal, 12).padding(.vertical, 11)
-        .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 10))
+        .padding(.horizontal, 10).padding(.vertical, 8)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 6))
         .overlay {
             let selected = board.selectedKey == issue.key
-            RoundedRectangle(cornerRadius: 10)
-                .strokeBorder(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(Theme.cardStroke), lineWidth: selected ? 2 : 1)
+            if selected || hovering {
+                RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.accent, lineWidth: selected ? 2 : 1)
+            }
         }
-        .shadow(color: .black.opacity(0.06), radius: 1.5, y: 1)
-        .contentShape(RoundedRectangle(cornerRadius: 10))
+        .shadow(color: .black.opacity(hovering ? 0.2 : 0.15), radius: hovering ? 6 : 0.5, y: hovering ? 4 : 1)
+        .offset(y: hovering && !reduceMotion ? -1 : 0)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: hovering)
+        .contentShape(RoundedRectangle(cornerRadius: 6))
         .opacity(board.busyKeys.contains(issue.key) ? 0.55 : 1)
         .overlay(alignment: .topTrailing) {
             if board.busyKeys.contains(issue.key) { ProgressView().controlSize(.small).padding(6) }
@@ -98,9 +109,12 @@ struct CardView: View {
                 .lineLimit(1)
                 .frame(maxWidth: 260, alignment: .leading)
                 .padding(8)
-                .background(.background, in: RoundedRectangle(cornerRadius: 6))
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: 6))
         }
-        .onHover { inside in if inside { details.prefetch(issue.key, estField: board.estField) } }
+        .onHover { inside in
+            hovering = inside
+            if inside { details.prefetch(issue.key, estField: board.estField) }
+        }
         .accessibilityAddTraits(.isButton)
         .pointerStyle(.link)
         .contextMenu {
@@ -129,14 +143,15 @@ struct AvatarView: View {
                     Text(Self.initials(user.displayName))
                         .font(.system(size: size * 0.4, weight: .semibold))
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(.quaternary)
+                        .foregroundStyle(Theme.onAvatar)
+                        .background(Theme.avatar)
                 }
                 .clipShape(Circle())
                 .help(user.displayName)
                 .accessibilityLabel(user.displayName)
             } else {
                 Circle()
-                    .strokeBorder(.secondary, style: StrokeStyle(lineWidth: 1, dash: [2]))
+                    .strokeBorder(Theme.muted, style: StrokeStyle(lineWidth: 1, dash: [2]))
                     .help("Unassigned")
                     .accessibilityLabel("Unassigned")
             }

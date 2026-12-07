@@ -51,6 +51,8 @@ struct IssueDetailView: View {
                 content(detail, rich)
             }
         }
+        .foregroundStyle(Theme.text)
+        .background(Theme.card)
         .task(id: key) { await load(fresh: false) }
         .task(id: "\(key)|\(loadedIssue?.fields.status.id ?? "")") { await loadTransitions() }
         // A change made elsewhere (a drag on the board) shows here too.
@@ -166,7 +168,7 @@ struct IssueDetailView: View {
                     if let description = f.extra["description"], description != .null {
                         ADFView(doc: description, attachments: d.attachments)
                     } else {
-                        Text("No description").foregroundStyle(.secondary)
+                        Text("No description").foregroundStyle(Theme.muted)
                     }
                 }
                 ForEach(richShown, id: \.id) { field in
@@ -214,7 +216,7 @@ struct IssueDetailView: View {
                 .fixedSize()
             Spacer()
             Button { stars.set(d.issue, starred: !starred) } label: {
-                Image(systemName: starred ? "star.fill" : "star").foregroundStyle(starred ? .yellow : .secondary)
+                Image(systemName: starred ? "star.fill" : "star").foregroundStyle(starred ? Theme.star : Theme.muted)
             }
             .help(starred ? "Unstar" : "Star")
             .accessibilityLabel(starred ? "Unstar" : "Star")
@@ -273,7 +275,7 @@ struct IssueDetailView: View {
                 Button { showAssign = true } label: {
                     HStack(spacing: 4) {
                         PersonLabel(user: f.assignee, empty: "Unassigned")
-                        Image(systemName: "chevron.down").font(.caption2).foregroundStyle(.secondary)
+                        Image(systemName: "chevron.down").font(.caption2).foregroundStyle(Theme.muted)
                     }
                     .contentShape(Rectangle())
                 }
@@ -322,8 +324,8 @@ struct IssueDetailView: View {
                         ForEach(f.labels, id: \.self) { label in
                             Text(label)
                                 .font(.caption)
-                                .padding(.horizontal, 6).padding(.vertical, 2)
-                                .background(.quaternary, in: Capsule())
+                                .padding(.horizontal, 4).padding(.vertical, 1)
+                                .background(Theme.panel, in: RoundedRectangle(cornerRadius: 3))
                         }
                     }
                 }
@@ -334,7 +336,7 @@ struct IssueDetailView: View {
     private func field<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
         GridRow {
             Text(label)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.muted)
                 .gridColumnAlignment(.trailing)
             content()
         }
@@ -343,8 +345,9 @@ struct IssueDetailView: View {
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title.uppercased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .font(.system(size: 12, weight: .semibold))
+                .tracking(0.5)
+                .foregroundStyle(Theme.muted)
             content()
         }
     }
@@ -390,7 +393,7 @@ struct TimeTrackingView: View {
         let over = tt.originalEstimateSeconds.map { spent > Double($0) } ?? false
         VStack(alignment: .leading, spacing: 4) {
             ProgressView(value: spent, total: max(spent + left, 1))
-                .tint(over ? .red : .accentColor)
+                .tint(over ? Theme.star : Theme.accent)
                 .frame(maxWidth: 260)
             HStack {
                 Text(tt.timeSpent.map { "\($0) logged" } ?? "No time logged")
@@ -398,7 +401,7 @@ struct TimeTrackingView: View {
                 Text(tt.remainingEstimate.map { "\($0) remaining" } ?? "No estimate")
             }
             .font(.caption)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Theme.muted)
             .frame(maxWidth: 260)
         }
     }
@@ -430,9 +433,9 @@ struct CommentView: View {
                 AvatarView(user: comment.author, size: 20)
                 Text(comment.author?.displayName ?? "Unknown").fontWeight(.semibold)
                 if let date = JiraDate.parse(comment.created) {
-                    Text(date.formatted(date: .abbreviated, time: .shortened)).foregroundStyle(.secondary)
+                    Text(date.formatted(date: .abbreviated, time: .shortened)).foregroundStyle(Theme.muted)
                 }
-                if isEdited { Text("· edited").foregroundStyle(.secondary) }
+                if isEdited { Text("· edited").foregroundStyle(Theme.muted) }
                 Spacer()
                 actions
             }
@@ -447,9 +450,9 @@ struct CommentView: View {
                 CommentComposer(key: issueKey, mode: .reply(author), onSaved: onSaved, onCancel: { inline = nil })
             }
         }
-        .padding(10)
+        .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 8))
+        .overlay(alignment: .top) { Theme.border.frame(height: 1) }
     }
 
     @ViewBuilder private var actions: some View {

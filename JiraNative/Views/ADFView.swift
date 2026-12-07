@@ -91,11 +91,11 @@ struct ADFBlock: View {
                     .font(.system(.callout, design: .monospaced))
                     .padding(10)
             }
-            .background(.quaternary.opacity(0.6), in: RoundedRectangle(cornerRadius: 6))
+            .background(Theme.panel, in: RoundedRectangle(cornerRadius: 4))
         case "blockquote":
             HStack(spacing: 10) {
-                RoundedRectangle(cornerRadius: 1.5).fill(.tertiary).frame(width: 3)
-                ADFBlocks(nodes: node.content).foregroundStyle(.secondary)
+                RoundedRectangle(cornerRadius: 1.5).fill(Theme.border).frame(width: 3)
+                ADFBlocks(nodes: node.content).foregroundStyle(Theme.muted)
             }
             .fixedSize(horizontal: false, vertical: true)
         case "panel":
@@ -181,8 +181,8 @@ struct ADFTable: View {
                             ADFBlocks(nodes: cell.content, spacing: 4)
                                 .padding(6)
                                 .frame(minWidth: 60, maxWidth: 320, maxHeight: .infinity, alignment: .topLeading)
-                                .background(cell.nodeType == "tableHeader" ? Color.secondary.opacity(0.12) : .clear)
-                                .border(Color.secondary.opacity(0.3), width: 0.5)
+                                .background(cell.nodeType == "tableHeader" ? Theme.panel : .clear)
+                                .border(Theme.border, width: 1)
                                 .gridCellColumns(max(1, Int(cell.attrs?["colspan"]?.number ?? 1)))
                         }
                     }
@@ -309,7 +309,7 @@ enum ADFInline {
         case "mention":
             var s = AttributedString(a?["text"]?.string ?? "@user")
             s.inlinePresentationIntent = .stronglyEmphasized
-            s.foregroundColor = .accentColor
+            s.foregroundColor = Theme.accent
             return s
         case "emoji":
             return AttributedString(a?["text"]?.string ?? a?["shortName"]?.string ?? "")

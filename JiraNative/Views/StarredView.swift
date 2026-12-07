@@ -52,7 +52,7 @@ struct StarredView: View {
                 .fill(issueTypeColors[type.lowercased()] ?? .gray)
                 .frame(width: 12, height: 12)
                 .help(type)
-            Text(star.key).font(.callout.monospaced()).foregroundStyle(.secondary)
+            Text(star.key).font(.callout.monospaced()).foregroundStyle(Theme.muted)
             Text(f?.summary ?? star.summary)
                 .lineLimit(1)
                 .strikethrough(f?.isDone == true, color: .secondary)
@@ -67,13 +67,13 @@ struct StarredView: View {
                 Text(i.fields.status.name)
                     .font(.caption)
                     .padding(.horizontal, 6).padding(.vertical, 2)
-                    .background(.quaternary, in: Capsule())
+                    .background(Theme.panel, in: RoundedRectangle(cornerRadius: 3))
                 AvatarView(user: i.fields.assignee, size: 20)
             case nil:
                 ProgressView().controlSize(.small)
             }
             Button { stars.unstar(star.key) } label: {
-                Image(systemName: "star.fill").foregroundStyle(.yellow)
+                Image(systemName: "star.fill").foregroundStyle(Theme.star)
             }
             .buttonStyle(.borderless)
             .help("Unstar").pointerStyle(.link)
