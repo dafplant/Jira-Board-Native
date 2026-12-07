@@ -93,6 +93,7 @@ extension BoardStore {
         busyKeys.insert(key)
         defer { busyKeys.remove(key) }
         let id: JSONValue = user.map { .string($0.accountId) } ?? .null
+        if let user, user.accountId == me?.accountId { InboxStore.selfAssigned.insert(key) }
         try await writer().send("\(Self.issuePath(key))/assignee", method: "PUT", json: ["accountId": id])
         updateLocal(key) { $0.assignee = user }
     }

@@ -15,7 +15,7 @@ On first launch, open Settings (⌘,) and either fill in the fields or click **I
 ## Layout
 - `App/` app entry, scenes, menu commands
 - `Jira/` `JiraClient` (Basic auth, paging), Codable models
-- `Store/` `AppSettings` (connection settings), `BoardStore` (board state and filters; writes in `BoardStore+Actions`), `DetailStore`, `StarStore`
+- `Store/` `AppSettings` (connection settings), `BoardStore` (board state and filters; writes in `BoardStore+Actions`), `DetailStore`, `StarStore`, `InboxStore` (menu bar issues, assigned/mention notifications)
 - `Views/` board, columns, cards, settings
 - `Support/` Keychain and Jira duration helpers
 
@@ -27,6 +27,6 @@ The project uses Xcode's synchronized folders, so new `.swift` files under `Jira
 3. ~~Issue detail (ADF renderer)~~
 4. ~~Transitions (drag + sheet), assignment, work log~~
 5. ~~Comments: create/edit/reply, mentions, images~~
-6. Menu bar extra, notifications
+6. ~~Menu bar extra, notifications~~
 
 Don't test mutations (steps 4–5) against real issues.

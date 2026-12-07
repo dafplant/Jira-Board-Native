@@ -6,15 +6,20 @@ struct JiraNativeApp: App {
     @State private var board = BoardStore()
     @State private var stars = StarStore()
     @State private var details: DetailStore
+    @State private var inbox: InboxStore
 
     init() {
         let settings = AppSettings()
         _settings = State(initialValue: settings)
         _details = State(initialValue: DetailStore(settings: settings))
+        let inbox = InboxStore(settings: settings)
+        _inbox = State(initialValue: inbox)
+        // Poll from launch, whether or not any window or the menu is open.
+        Task { @MainActor in inbox.start() }
     }
 
     var body: some Scene {
-        WindowGroup {
+        WindowGroup(id: "board") {
             ContentView()
                 .environment(settings)
                 .environment(board)
@@ -59,6 +64,16 @@ struct JiraNativeApp: App {
                 .environment(settings)
                 .environment(board)
         }
+
+        MenuBarExtra {
+            MenuBarView()
+                .environment(settings)
+                .environment(inbox)
+        } label: {
+            MenuBarLabel()
+                .environment(inbox)
+        }
+        .menuBarExtraStyle(.window)
     }
 }
 
