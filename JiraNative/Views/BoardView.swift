@@ -32,7 +32,7 @@ struct BoardView: View {
                         Label(board.peopleLabel, systemImage: board.people.isEmpty ? "person.2" : "person.2.fill")
                             .labelStyle(.titleAndIcon)
                     }
-                    .help("Filter by assignee")
+                    .help("Filter by assignee").pointerStyle(.link)
                     .popover(isPresented: $showPeople, arrowEdge: .bottom) { PeoplePicker() }
                 }
                 ToolbarItem {
@@ -40,14 +40,14 @@ struct BoardView: View {
                         Label("Starred", systemImage: "star")
                     }
                     .badge(stars.stars.count)
-                    .help("Starred issues (⇧⌘S)")
+                    .help("Starred issues (⇧⌘S)").pointerStyle(.link)
                 }
                 ToolbarItem {
                     Button { Task { await board.refreshIssues() } } label: {
                         Label("Refresh", systemImage: "arrow.clockwise")
                     }
                     .disabled(board.isLoading)
-                    .help(board.lastLoad.map { "Updated \($0.formatted(date: .omitted, time: .shortened))" } ?? "Refresh")
+                    .help(board.lastLoad.map { "Updated \($0.formatted(date: .omitted, time: .shortened))" } ?? "Refresh").pointerStyle(.link)
                 }
             }
             .overlay {
@@ -74,7 +74,7 @@ struct BoardView: View {
                 } description: {
                     Text(board.error ?? "")
                 } actions: {
-                    Button("Try Again") { Task { await board.load() } }
+                    Button("Try Again") { Task { await board.load() } }.pointerStyle(.link)
                 }
             }
         } else if board.sprints?.isEmpty == true {
@@ -87,9 +87,9 @@ struct BoardView: View {
     private var columnsView: some View {
         let groups = board.issuesByColumn
         return ScrollView(.horizontal) {
-            HStack(alignment: .top, spacing: 12) {
+            HStack(alignment: .top, spacing: 10) {
                 ForEach(Array(board.columns.enumerated()), id: \.offset) { i, column in
-                    ColumnView(name: column.name, issues: groups[i]) { key in
+                    ColumnView(name: column.name, issues: groups[i], stage: Theme.stage(i)) { key in
                         Task {
                             await board.move(key, toColumn: i, prompt: prompter.ask)
                             details.invalidate(key)
@@ -97,16 +97,17 @@ struct BoardView: View {
                     }
                 }
             }
-            .padding(12)
+            .padding(.horizontal, 14).padding(.vertical, 12)
             .frame(maxHeight: .infinity, alignment: .top)
         }
+        .background(Theme.background)
         .overlay {
             if !board.isLoading && groups.allSatisfy(\.isEmpty) {
                 if board.hasFilters && !board.issues.isEmpty {
                     ContentUnavailableView {
                         Label("No issues match these filters.", systemImage: "line.3.horizontal.decrease.circle")
                     } actions: {
-                        Button("Clear Filters") { board.clearFilters() }
+                        Button("Clear Filters") { board.clearFilters() }.pointerStyle(.link)
                     }
                 } else {
                     ContentUnavailableView(board.sprintId != nil ? "No issues in this sprint." : "No issues in this board view.",
@@ -120,40 +121,41 @@ struct BoardView: View {
 struct ColumnView: View {
     let name: String
     let issues: [Issue]
+    /// The column's accent: top edge and heading.
+    let stage: Color
     /// A card (by key) was dropped here.
     let onDrop: (String) -> Void
     @State private var isTargeted = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 4) {
                 Text(name.uppercased())
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 12, weight: .bold))
+                    .tracking(0.5)
+                    .lineLimit(1)
                 Text("\(issues.count)")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.tertiary)
+                    .font(.system(size: 12).monospacedDigit())
                 Spacer()
             }
-            .padding(.horizontal, 4)
+            .foregroundStyle(isTargeted ? Theme.accent : stage)
+            .padding(.horizontal, 10).padding(.top, 10)
+            .accessibilityElement(children: .combine)
             ScrollView(.vertical) {
-                LazyVStack(spacing: 8) {
+                LazyVStack(spacing: 6) {
                     ForEach(issues) { CardView(issue: $0) }
                 }
-                .padding(.bottom, 8)
+                .padding(.horizontal, 6).padding(.bottom, 6)
             }
             .scrollIndicators(.automatic)
         }
-        .padding(8)
         .frame(width: 280)
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
+        .background(Theme.panel)
+        .overlay(alignment: .top) { stage.frame(height: 3) }
+        .clipShape(RoundedRectangle(cornerRadius: 8))
         .overlay {
-            if isTargeted {
-                RoundedRectangle(cornerRadius: 10)
-                    .strokeBorder(.tint, style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
-                    .background(Color.accentColor.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
-            }
+            RoundedRectangle(cornerRadius: 8).strokeBorder(isTargeted ? Theme.accent : .clear, lineWidth: 2)
         }
         .dropDestination(for: String.self) { keys, _ in
             guard let key = keys.first, !issues.contains(where: { $0.key == key }) else { return false }
@@ -173,14 +175,14 @@ private struct IssueModal: View {
     var body: some View {
         GeometryReader { geo in
             ZStack {
-                Color.black.opacity(0.3)
+                Color.black.opacity(0.4)
                     .contentShape(Rectangle())
                     .onTapGesture(perform: onClose)
                 IssueDetailView(key: key, onOpen: onOpen, onClose: onClose)
                     .frame(width: min(900, geo.size.width - 32), height: max(0, geo.size.height - 32))
-                    .background(.background, in: RoundedRectangle(cornerRadius: 10))
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.separator))
+                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 8))
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.border))
                     .shadow(color: .black.opacity(0.25), radius: 20, y: 8)
             }
             .frame(width: geo.size.width, height: geo.size.height)
@@ -197,7 +199,7 @@ private struct ErrorBanner: View {
         HStack {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red)
             Text(message).lineLimit(2)
-            Button("Dismiss", action: dismiss).buttonStyle(.borderless)
+            Button("Dismiss", action: dismiss).buttonStyle(.borderless).pointerStyle(.link)
         }
         .padding(10)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))

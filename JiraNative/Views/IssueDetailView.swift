@@ -45,12 +45,14 @@ struct IssueDetailView: View {
                 } description: {
                     Text(message)
                 } actions: {
-                    Button("Try Again") { Task { await load(fresh: true) } }
+                    Button("Try Again") { Task { await load(fresh: true) } }.pointerStyle(.link)
                 }
             case .loaded(let detail, let rich):
                 content(detail, rich)
             }
         }
+        .foregroundStyle(Theme.text)
+        .background(Theme.card)
         .task(id: key) { await load(fresh: false) }
         .task(id: "\(key)|\(loadedIssue?.fields.status.id ?? "")") { await loadTransitions() }
         // A change made elsewhere (a drag on the board) shows here too.
@@ -166,7 +168,7 @@ struct IssueDetailView: View {
                     if let description = f.extra["description"], description != .null {
                         ADFView(doc: description, attachments: d.attachments)
                     } else {
-                        Text("No description").foregroundStyle(.secondary)
+                        Text("No description").foregroundStyle(Theme.muted)
                     }
                 }
                 ForEach(richShown, id: \.id) { field in
@@ -188,7 +190,9 @@ struct IssueDetailView: View {
                 }
             }
             .padding(20)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            // A readable column, centred when the window is wider (issue tabs).
+            .frame(maxWidth: 900, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
     }
 
@@ -206,21 +210,26 @@ struct IssueDetailView: View {
                 Button("\(parent.key) /") { onOpen(parent.key) }
                     .buttonStyle(.link)
                     .help(parent.fields?.summary ?? parent.key)
+                    .pointerStyle(.link)
             }
-            Text(key).font(.headline.monospaced()).textSelection(.enabled)
+            SelectableLabel(text: key, font: .monospacedSystemFont(ofSize: NSFont.systemFontSize + 1, weight: .bold))
+                .fixedSize()
             Spacer()
             Button { stars.set(d.issue, starred: !starred) } label: {
-                Image(systemName: starred ? "star.fill" : "star").foregroundStyle(starred ? .yellow : .secondary)
+                Image(systemName: starred ? "star.fill" : "star").foregroundStyle(starred ? Theme.star : Theme.muted)
             }
             .help(starred ? "Unstar" : "Star")
             .accessibilityLabel(starred ? "Unstar" : "Star")
+            .pointerStyle(.link)
             Button { Task { await load(fresh: true) } } label: { Image(systemName: "arrow.clockwise") }
                 .help("Reload")
                 .accessibilityLabel("Reload")
+                .pointerStyle(.link)
             if let url = settings.siteURL?.appending(path: "browse/\(key)") {
                 Button { openURL(url) } label: { Image(systemName: "arrow.up.right.square") }
                     .help("Open in Jira")
                     .accessibilityLabel("Open in Jira")
+                    .pointerStyle(.link)
             }
             if let onClose {
                 Button {
@@ -229,10 +238,12 @@ struct IssueDetailView: View {
                 } label: { Image(systemName: "macwindow.badge.plus") }
                     .help("Open in New Tab")
                     .accessibilityLabel("Open in New Tab")
+                    .pointerStyle(.link)
                 Button(action: onClose) { Image(systemName: "xmark") }
                     .keyboardShortcut(.cancelAction)
                     .help("Close (Esc)")
                     .accessibilityLabel("Close")
+                    .pointerStyle(.link)
             }
         }
         .buttonStyle(.borderless)
@@ -255,6 +266,7 @@ struct IssueDetailView: View {
                         .fixedSize()
                         .disabled(working)
                         .help("Change status")
+                        .pointerStyle(.link)
                     }
                     if working { ProgressView().controlSize(.small) }
                 }
@@ -263,13 +275,14 @@ struct IssueDetailView: View {
                 Button { showAssign = true } label: {
                     HStack(spacing: 4) {
                         PersonLabel(user: f.assignee, empty: "Unassigned")
-                        Image(systemName: "chevron.down").font(.caption2).foregroundStyle(.secondary)
+                        Image(systemName: "chevron.down").font(.caption2).foregroundStyle(Theme.muted)
                     }
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .disabled(working)
                 .help("Assign")
+                .pointerStyle(.link)
                 .popover(isPresented: $showAssign, arrowEdge: .bottom) {
                     AssignPicker(key: key, current: f.assignee, reporter: d.reporter) { user in
                         Task { await assign(user) }
@@ -287,8 +300,8 @@ struct IssueDetailView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     if let tt = d.timeTracking { TimeTrackingView(tt: tt) }
                     HStack {
-                        Button("Log Time…") { showLogWork = true }
-                        Button("Set Remaining…") { showRemaining = true }
+                        Button("Log Time…") { showLogWork = true }.pointerStyle(.link)
+                        Button("Set Remaining…") { showRemaining = true }.pointerStyle(.link)
                     }
                     .controlSize(.small)
                 }
@@ -311,8 +324,8 @@ struct IssueDetailView: View {
                         ForEach(f.labels, id: \.self) { label in
                             Text(label)
                                 .font(.caption)
-                                .padding(.horizontal, 6).padding(.vertical, 2)
-                                .background(.quaternary, in: Capsule())
+                                .padding(.horizontal, 4).padding(.vertical, 1)
+                                .background(Theme.panel, in: RoundedRectangle(cornerRadius: 3))
                         }
                     }
                 }
@@ -323,7 +336,7 @@ struct IssueDetailView: View {
     private func field<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
         GridRow {
             Text(label)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.muted)
                 .gridColumnAlignment(.trailing)
             content()
         }
@@ -332,8 +345,9 @@ struct IssueDetailView: View {
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title.uppercased())
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .font(.system(size: 12, weight: .semibold))
+                .tracking(0.5)
+                .foregroundStyle(Theme.muted)
             content()
         }
     }
@@ -379,7 +393,7 @@ struct TimeTrackingView: View {
         let over = tt.originalEstimateSeconds.map { spent > Double($0) } ?? false
         VStack(alignment: .leading, spacing: 4) {
             ProgressView(value: spent, total: max(spent + left, 1))
-                .tint(over ? .red : .accentColor)
+                .tint(over ? Theme.star : Theme.accent)
                 .frame(maxWidth: 260)
             HStack {
                 Text(tt.timeSpent.map { "\($0) logged" } ?? "No time logged")
@@ -387,7 +401,7 @@ struct TimeTrackingView: View {
                 Text(tt.remainingEstimate.map { "\($0) remaining" } ?? "No estimate")
             }
             .font(.caption)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Theme.muted)
             .frame(maxWidth: 260)
         }
     }
@@ -419,9 +433,9 @@ struct CommentView: View {
                 AvatarView(user: comment.author, size: 20)
                 Text(comment.author?.displayName ?? "Unknown").fontWeight(.semibold)
                 if let date = JiraDate.parse(comment.created) {
-                    Text(date.formatted(date: .abbreviated, time: .shortened)).foregroundStyle(.secondary)
+                    Text(date.formatted(date: .abbreviated, time: .shortened)).foregroundStyle(Theme.muted)
                 }
-                if isEdited { Text("· edited").foregroundStyle(.secondary) }
+                if isEdited { Text("· edited").foregroundStyle(Theme.muted) }
                 Spacer()
                 actions
             }
@@ -436,24 +450,24 @@ struct CommentView: View {
                 CommentComposer(key: issueKey, mode: .reply(author), onSaved: onSaved, onCancel: { inline = nil })
             }
         }
-        .padding(10)
+        .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 8))
+        .overlay(alignment: .top) { Theme.border.frame(height: 1) }
     }
 
     @ViewBuilder private var actions: some View {
         HStack(spacing: 10) {
             if comment.author?.accountId != nil {
-                Button("Reply") { inline = .reply(commentId: comment.id) }
+                Button("Reply") { inline = .reply(commentId: comment.id) }.pointerStyle(.link)
             }
             if isMine {
                 if ADFBuilder.editableText(comment.body) != nil {
-                    Button("Edit") { inline = .edit(commentId: comment.id) }
+                    Button("Edit") { inline = .edit(commentId: comment.id) }.pointerStyle(.link)
                 } else if let url = editInJiraURL {
                     Link("Edit in Jira", destination: url)
-                        .help("Has formatting this app can't edit")
+                        .help("Has formatting this app can't edit").pointerStyle(.link)
                 }
-                Button("Delete", action: onDelete)
+                Button("Delete", action: onDelete).pointerStyle(.link)
             }
         }
         .buttonStyle(.link)

@@ -48,7 +48,7 @@ struct MenuBarView: View {
                             sectionTitle("Mentions")
                             Spacer()
                             Button("Clear") { inbox.clearMentions() }
-                                .buttonStyle(.link).font(.caption).padding(.trailing, 10).padding(.top, 8)
+                                .buttonStyle(.link).pointerStyle(.link).font(.caption).padding(.trailing, 10).padding(.top, 8)
                         }
                         ForEach(inbox.mentions) { m in
                             row(key: m.key, title: "\(m.author): \(m.text)", type: nil,
@@ -78,7 +78,7 @@ struct MenuBarView: View {
                 ProgressView().controlSize(.small)
             } else {
                 Button { Task { await inbox.refresh() } } label: { Image(systemName: "arrow.clockwise") }
-                    .buttonStyle(.borderless).help("Refresh")
+                    .buttonStyle(.borderless).help("Refresh").pointerStyle(.link)
             }
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
@@ -86,10 +86,10 @@ struct MenuBarView: View {
 
     private var footer: some View {
         HStack {
-            Button("Open Board") { show { openWindow(id: "board") } }
+            Button("Open Board") { show { openWindow(id: "board") } }.pointerStyle(.link)
             Spacer()
-            SettingsLink { Text("Settings…") }
-            Button("Quit") { NSApp.terminate(nil) }
+            SettingsLink { Text("Settings…") }.pointerStyle(.link)
+            Button("Quit") { NSApp.terminate(nil) }.pointerStyle(.link)
         }
         .buttonStyle(.borderless)
         .padding(.horizontal, 12).padding(.vertical, 8)
@@ -158,10 +158,11 @@ private struct MenuRow<Content: View>: View {
                 .padding(.horizontal, 8).padding(.vertical, 4)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
-                .background(hover ? Color.accentColor.opacity(0.18) : .clear, in: RoundedRectangle(cornerRadius: 5))
+                .background(hover ? Theme.accent.opacity(0.18) : .clear, in: RoundedRectangle(cornerRadius: 5))
         }
         .buttonStyle(.plain)
         .padding(.horizontal, 4)
         .onHover { hover = $0 }
+        .pointerStyle(.link)
     }
 }

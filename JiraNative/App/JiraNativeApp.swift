@@ -26,6 +26,7 @@ struct JiraNativeApp: App {
                 .environment(stars)
                 .environment(details)
                 .frame(minWidth: 720, minHeight: 480)
+                .tint(Theme.accent)
         }
         .commands {
             CommandGroup(after: .toolbar) {
@@ -39,6 +40,7 @@ struct JiraNativeApp: App {
 
         Window("Starred", id: "starred") {
             StarredView()
+                .tint(Theme.accent)
                 .environment(settings)
                 .environment(board)
                 .environment(stars)
@@ -55,6 +57,7 @@ struct JiraNativeApp: App {
                     .environment(stars)
                     .environment(details)
                     .frame(minWidth: 480, minHeight: 420)
+                    .tint(Theme.accent)
                     .navigationTitle(current)
                     .background(TabJoiner())
             }

@@ -242,7 +242,7 @@ final class ComposerTextView: NSTextView {
             storage.addAttributes([.font: mono, .backgroundColor: NSColor.quaternaryLabelColor], range: r)
         }
         for r in spans.markers { storage.addAttribute(.foregroundColor, value: NSColor.tertiaryLabelColor, range: r) }
-        for r in spans.mentions { storage.addAttribute(.foregroundColor, value: NSColor.controlAccentColor, range: r) }
+        for r in spans.mentions { storage.addAttribute(.foregroundColor, value: NSColor(Theme.accent), range: r) }
         storage.endEditing()
         typingAttributes = [.font: base, .foregroundColor: NSColor.textColor]
         codeBlocks = spans.blocks
@@ -342,22 +342,22 @@ struct CommentComposer: View {
                             .allowsHitTesting(false)
                     }
                 }
-                .background(.background, in: RoundedRectangle(cornerRadius: 6))
-                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.separator))
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: 6))
+                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.controlBorder))
             if model.isMentioning { suggestionList }
             if !model.images.isEmpty { imageStrip }
             HStack(spacing: 8) {
                 if !isEdit {
                     Button { picking = true } label: { Label("Image…", systemImage: "paperclip") }
-                        .help("Attach images (or paste / drop them in the box)")
+                        .help("Attach images (or paste / drop them in the box)").pointerStyle(.link)
                 }
                 Text("@ to tag someone · ``` for code").font(.caption).foregroundStyle(.secondary)
                 Spacer()
                 if saving { ProgressView().controlSize(.small) }
-                if let onCancel { Button("Cancel", action: onCancel) }
+                if let onCancel { Button("Cancel", action: onCancel).pointerStyle(.link) }
                 Button(buttonLabel) { Task { await submit() } }
                     .buttonStyle(.borderedProminent)
-                    .disabled(!canSend)
+                    .disabled(!canSend).pointerStyle(.link)
             }
             .controlSize(.small)
             if let error {
@@ -381,10 +381,10 @@ struct CommentComposer: View {
                         Spacer()
                     }
                     .padding(.horizontal, 8).padding(.vertical, 4)
-                    .background(i == model.active ? Color.accentColor.opacity(0.2) : .clear, in: RoundedRectangle(cornerRadius: 4))
+                    .background(i == model.active ? Theme.accent.opacity(0.2) : .clear, in: RoundedRectangle(cornerRadius: 4))
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.plain).pointerStyle(.link)
             }
         }
         .padding(4)
@@ -413,7 +413,7 @@ struct CommentComposer: View {
                             Image(systemName: "xmark.circle.fill").symbolRenderingMode(.hierarchical)
                         }
                         .buttonStyle(.plain)
-                        .help("Remove")
+                        .help("Remove").pointerStyle(.link)
                         .offset(x: 4, y: -4)
                     }
                 }
