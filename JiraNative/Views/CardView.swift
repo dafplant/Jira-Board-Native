@@ -126,6 +126,12 @@ struct CardView: View {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(issue.key, forType: .string)
             }
+            if let jiraURL {
+                Button("Copy Link") {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(jiraURL.absoluteString, forType: .string)
+                }
+            }
         }
     }
 }

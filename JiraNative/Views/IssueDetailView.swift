@@ -33,6 +33,7 @@ struct IssueDetailView: View {
     @State private var actionError: String?
     @State private var inlineComposer: InlineComposer?
     @State private var deleting: Comment?
+    @State private var linkCopied = false
 
     var body: some View {
         Group {
@@ -196,6 +197,16 @@ struct IssueDetailView: View {
         }
     }
 
+    private func copyLink(_ url: URL) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(url.absoluteString, forType: .string)
+        linkCopied = true
+        Task {
+            try? await Task.sleep(for: .seconds(1.5))
+            linkCopied = false
+        }
+    }
+
     private func header(_ d: IssueDetail) -> some View {
         let f = d.issue.fields
         let type = f.issuetype?.name ?? ""
@@ -214,6 +225,15 @@ struct IssueDetailView: View {
             }
             SelectableLabel(text: key, font: .monospacedSystemFont(ofSize: UIScale.pt(NSFont.systemFontSize + 1), weight: .bold))
                 .fixedSize()
+            if let url = settings.siteURL?.appending(path: "browse/\(key)") {
+                Button { copyLink(url) } label: {
+                    Image(systemName: linkCopied ? "checkmark" : "link")
+                        .foregroundStyle(linkCopied ? Color.green : Theme.muted)
+                }
+                .help(linkCopied ? "Copied" : "Copy Jira link")
+                .accessibilityLabel("Copy Jira link")
+                .pointerStyle(.link)
+            }
             Spacer()
             Button { stars.set(d.issue, starred: !starred) } label: {
                 Image(systemName: starred ? "star.fill" : "star").foregroundStyle(starred ? Theme.star : Theme.muted)
