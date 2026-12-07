@@ -131,11 +131,11 @@ struct ColumnView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 4) {
                 Text(name.uppercased())
-                    .font(.system(size: 12, weight: .bold))
+                    .font(.system(size: UIScale.pt(12), weight: .bold))
                     .tracking(0.5)
                     .lineLimit(1)
                 Text("\(issues.count)")
-                    .font(.system(size: 12).monospacedDigit())
+                    .font(.system(size: UIScale.pt(12)).monospacedDigit())
                 Spacer()
             }
             .foregroundStyle(isTargeted ? Theme.accent : stage)

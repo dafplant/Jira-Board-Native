@@ -32,7 +32,7 @@ struct LogWorkSheet: View {
             TextField("Work description", text: $desc, prompt: Text("Optional"), axis: .vertical)
                 .lineLimit(3...8)
             Text("Use w, d, h, m, e.g. 2d 4h 30m. Leave remaining blank to reduce it automatically.")
-                .font(.caption)
+                .font(.ui(.caption))
                 .foregroundStyle(.secondary)
         }
     }
@@ -69,7 +69,7 @@ struct RemainingSheet: View {
                         canSave: JiraDuration.parse(value) != nil, save: submit) {
             TextField("Time remaining", text: $remaining, prompt: Text("e.g. 1h 30m"))
             Text("Use w, d, h, m, e.g. 2d 4h 30m. This changes the estimate only; no time is logged.")
-                .font(.caption)
+                .font(.ui(.caption))
                 .foregroundStyle(.secondary)
         }
         .onAppear {
@@ -102,12 +102,12 @@ private struct TimeSheetLayout<Fields: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(title).font(.headline)
+            Text(title).font(.ui(.headline))
             Form { fields }
             if let error {
                 Label(error, systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(.red)
-                    .font(.callout)
+                    .font(.ui(.callout))
             }
             HStack {
                 if saving { ProgressView().controlSize(.small) }

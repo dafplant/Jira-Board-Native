@@ -17,7 +17,19 @@ struct SettingsView: View {
                 TextField("Board ID", text: $settings.boardId)
             } footer: {
                 Link("Create an API token", destination: URL(string: "https://id.atlassian.com/manage-profile/security/api-tokens")!).pointerStyle(.link)
-                    .font(.caption)
+                    .font(.ui(.caption))
+            }
+            Section {
+                @Bindable var scale = UIScale.shared
+                Picker("Text size", selection: $scale.factor) {
+                    ForEach(UIScale.steps, id: \.self) { step in
+                        Text(step == 1 ? "Default (100%)" : "\(Int((step * 100).rounded()))%").tag(step)
+                    }
+                }
+            } header: {
+                Text("Appearance")
+            } footer: {
+                Text("Also View › Bigger Text (⌘=) and Smaller Text (⌘−).").font(.ui(.caption)).foregroundStyle(.secondary)
             }
             Section {
                 if settings.isComplete {
@@ -31,7 +43,7 @@ struct SettingsView: View {
             HStack {
                 Button("Import .env…") { importing = true }.pointerStyle(.link)
                 Spacer()
-                if let message { Text(message).font(.caption).foregroundStyle(.secondary) }
+                if let message { Text(message).font(.ui(.caption)).foregroundStyle(.secondary) }
                 Button("Save Token", action: saveToken).disabled(token.isEmpty)
                     .keyboardShortcut(.defaultAction).pointerStyle(.link)
             }

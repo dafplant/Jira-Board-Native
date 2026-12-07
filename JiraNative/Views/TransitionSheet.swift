@@ -69,7 +69,7 @@ struct TransitionSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Move \(issue.key)").font(.headline)
+            Text("Move \(issue.key)").font(.ui(.headline))
             Form {
                 if options.count > 1 {
                     Picker("Transition", selection: $transitionId) {
@@ -87,7 +87,7 @@ struct TransitionSheet: View {
                         Link("Open in Jira", destination: url).pointerStyle(.link)
                     }
                 }
-                .font(.callout)
+                .font(.ui(.callout))
                 .foregroundStyle(.secondary)
             }
             HStack {
@@ -118,7 +118,7 @@ struct TransitionSheet: View {
                         ))
                     }
                     if f.required && checks[id, default: []].isEmpty {
-                        Text("Tick at least one").font(.caption).foregroundStyle(.red)
+                        Text("Tick at least one").font(.ui(.caption)).foregroundStyle(.red)
                     }
                 }
             }

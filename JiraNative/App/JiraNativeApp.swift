@@ -26,9 +26,11 @@ struct JiraNativeApp: App {
                 .environment(stars)
                 .environment(details)
                 .frame(minWidth: 720, minHeight: 480)
+                .uiScaled()
                 .tint(Theme.accent)
         }
         .commands {
+            TextSizeCommands()
             CommandGroup(after: .toolbar) {
                 Button("Refresh") { Task { await board.refreshIssues() } }
                     .keyboardShortcut("r")
@@ -40,6 +42,7 @@ struct JiraNativeApp: App {
 
         Window("Starred", id: "starred") {
             StarredView()
+                .uiScaled()
                 .tint(Theme.accent)
                 .environment(settings)
                 .environment(board)
@@ -57,6 +60,7 @@ struct JiraNativeApp: App {
                     .environment(stars)
                     .environment(details)
                     .frame(minWidth: 480, minHeight: 420)
+                    .uiScaled()
                     .tint(Theme.accent)
                     .navigationTitle(current)
                     .background(TabJoiner())
@@ -66,12 +70,14 @@ struct JiraNativeApp: App {
 
         Settings {
             SettingsView()
+                .uiScaled()
                 .environment(settings)
                 .environment(board)
         }
 
         MenuBarExtra {
             MenuBarView()
+                .uiScaled()
                 .environment(settings)
                 .environment(inbox)
         } label: {

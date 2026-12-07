@@ -159,7 +159,7 @@ struct IssueDetailView: View {
             VStack(alignment: .leading, spacing: 18) {
                 header(d)
                 Text(f.summary)
-                    .font(.title2.weight(.semibold))
+                    .font(.ui(.title2).weight(.semibold))
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
                 fieldsGrid(d)
@@ -203,7 +203,7 @@ struct IssueDetailView: View {
         return HStack(spacing: 8) {
             RoundedRectangle(cornerRadius: 3)
                 .fill(issueTypeColors[type.lowercased()] ?? .gray)
-                .frame(width: 14, height: 14)
+                .frame(width: UIScale.pt(14), height: UIScale.pt(14))
                 .help(type)
                 .accessibilityLabel(type)
             if let parent = f.parent {
@@ -212,7 +212,7 @@ struct IssueDetailView: View {
                     .help(parent.fields?.summary ?? parent.key)
                     .pointerStyle(.link)
             }
-            SelectableLabel(text: key, font: .monospacedSystemFont(ofSize: NSFont.systemFontSize + 1, weight: .bold))
+            SelectableLabel(text: key, font: .monospacedSystemFont(ofSize: UIScale.pt(NSFont.systemFontSize + 1), weight: .bold))
                 .fixedSize()
             Spacer()
             Button { stars.set(d.issue, starred: !starred) } label: {
@@ -275,7 +275,7 @@ struct IssueDetailView: View {
                 Button { showAssign = true } label: {
                     HStack(spacing: 4) {
                         PersonLabel(user: f.assignee, empty: "Unassigned")
-                        Image(systemName: "chevron.down").font(.caption2).foregroundStyle(Theme.muted)
+                        Image(systemName: "chevron.down").font(.ui(.caption2)).foregroundStyle(Theme.muted)
                     }
                     .contentShape(Rectangle())
                 }
@@ -323,7 +323,7 @@ struct IssueDetailView: View {
                     HStack(spacing: 4) {
                         ForEach(f.labels, id: \.self) { label in
                             Text(label)
-                                .font(.caption)
+                                .font(.ui(.caption))
                                 .padding(.horizontal, 4).padding(.vertical, 1)
                                 .background(Theme.panel, in: RoundedRectangle(cornerRadius: 3))
                         }
@@ -345,7 +345,7 @@ struct IssueDetailView: View {
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title.uppercased())
-                .font(.system(size: 12, weight: .semibold))
+                .font(.system(size: UIScale.pt(12), weight: .semibold))
                 .tracking(0.5)
                 .foregroundStyle(Theme.muted)
             content()
@@ -365,7 +365,7 @@ struct StatusBadge: View {
         default: .gray
         }
         Text(status.name.uppercased())
-            .font(.caption.weight(.semibold))
+            .font(.ui(.caption).weight(.semibold))
             .padding(.horizontal, 6).padding(.vertical, 2)
             .foregroundStyle(color)
             .background(color.opacity(0.15), in: RoundedRectangle(cornerRadius: 4))
@@ -400,7 +400,7 @@ struct TimeTrackingView: View {
                 Spacer()
                 Text(tt.remainingEstimate.map { "\($0) remaining" } ?? "No estimate")
             }
-            .font(.caption)
+            .font(.ui(.caption))
             .foregroundStyle(Theme.muted)
             .frame(maxWidth: 260)
         }
@@ -439,7 +439,7 @@ struct CommentView: View {
                 Spacer()
                 actions
             }
-            .font(.callout)
+            .font(.ui(.callout))
             if inline == .edit(commentId: comment.id), let editable = ADFBuilder.editableText(comment.body) {
                 CommentComposer(key: issueKey, mode: .edit(comment, text: editable.text, mentions: editable.mentions),
                                 onSaved: onSaved, onCancel: { inline = nil })
@@ -471,7 +471,7 @@ struct CommentView: View {
             }
         }
         .buttonStyle(.link)
-        .font(.caption)
+        .font(.ui(.caption))
     }
 
     private var editInJiraURL: URL? {

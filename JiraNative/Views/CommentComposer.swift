@@ -114,6 +114,8 @@ struct CommentTextView: NSViewRepresentable {
     var allowImages = true
     var onSubmit: () -> Void
     var onCancel: (() -> Void)?
+    /// Captured in the parent's body so a text size change reaches `updateNSView`.
+    var fontSize: CGFloat = NSFont.uiBody.pointSize
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -123,7 +125,7 @@ struct CommentTextView: NSViewRepresentable {
         _ = tv.layoutManager // TextKit 1, for drawing code block panels
         tv.isRichText = false
         tv.allowsUndo = true
-        tv.font = .preferredFont(forTextStyle: .body)
+        tv.font = .uiBody
         tv.textContainerInset = NSSize(width: 4, height: 6)
         tv.isAutomaticQuoteSubstitutionEnabled = false
         tv.isAutomaticDashSubstitutionEnabled = false
@@ -144,6 +146,7 @@ struct CommentTextView: NSViewRepresentable {
         tv.imageHandler = allowImages ? { [model] in model.images += $0 } : nil
         tv.mentionNames = Array(model.mentions.keys)
         if tv.string != model.text { tv.string = model.text }
+        if tv.font?.pointSize != fontSize { tv.font = .uiBody; tv.restyle() }
     }
 
     static func dismantleNSView(_ scroll: NSScrollView, coordinator: Coordinator) {
@@ -232,7 +235,7 @@ final class ComposerTextView: NSTextView {
     /// ``` and ` markers dimmed, mentions tinted. The text itself is unchanged.
     func restyle() {
         guard let storage = textStorage, !hasMarkedText() else { return } // not mid-IME composition
-        let base = NSFont.preferredFont(forTextStyle: .body)
+        let base = NSFont.uiBody
         let mono = NSFont.monospacedSystemFont(ofSize: base.pointSize - 1, weight: .regular)
         let spans = CodeSpans.scan(storage.string, mentions: mentionNames)
         storage.beginEditing()
@@ -351,7 +354,7 @@ struct CommentComposer: View {
                     Button { picking = true } label: { Label("Image…", systemImage: "paperclip") }
                         .help("Attach images (or paste / drop them in the box)").pointerStyle(.link)
                 }
-                Text("@ to tag someone · ``` for code").font(.caption).foregroundStyle(.secondary)
+                Text("@ to tag someone · ``` for code").font(.ui(.caption)).foregroundStyle(.secondary)
                 Spacer()
                 if saving { ProgressView().controlSize(.small) }
                 if let onCancel { Button("Cancel", action: onCancel).pointerStyle(.link) }
@@ -361,7 +364,7 @@ struct CommentComposer: View {
             }
             .controlSize(.small)
             if let error {
-                Label(error, systemImage: "exclamationmark.triangle.fill").font(.callout).foregroundStyle(.red)
+                Label(error, systemImage: "exclamationmark.triangle.fill").font(.ui(.callout)).foregroundStyle(.red)
             }
         }
         .fileImporter(isPresented: $picking, allowedContentTypes: [.image], allowsMultipleSelection: true) { result in
@@ -406,7 +409,7 @@ struct CommentComposer: View {
                         }
                         .frame(width: 64, height: 48)
                         .clipShape(RoundedRectangle(cornerRadius: 4))
-                        Text(image.filename).font(.caption2).lineLimit(1).frame(width: 64)
+                        Text(image.filename).font(.ui(.caption2)).lineLimit(1).frame(width: 64)
                     }
                     .overlay(alignment: .topTrailing) {
                         Button { model.images.removeAll { $0.id == image.id } } label: {

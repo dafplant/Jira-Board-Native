@@ -34,35 +34,35 @@ struct CardView: View {
         VStack(alignment: .leading, spacing: 6) {
             if let parent = f.parentLabel {
                 Text(parent)
-                    .font(.caption)
+                    .font(.ui(.caption))
                     .foregroundStyle(Theme.muted)
                     .lineLimit(1)
             }
             Text(f.summary)
-                .font(.callout)
+                .font(.ui(.callout))
                 .foregroundStyle(Theme.text)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 6) {
                 RoundedRectangle(cornerRadius: 3)
                     .fill(issueTypeColors[type.lowercased()] ?? .gray)
-                    .frame(width: 14, height: 14)
+                    .frame(width: UIScale.pt(14), height: UIScale.pt(14))
                     .help(type)
                     .accessibilityLabel(type)
                 Text(issue.key)
-                    .font(.caption)
+                    .font(.ui(.caption))
                     .strikethrough(f.isDone)
                     .foregroundStyle(Theme.muted)
                 if stars.isStarred(issue.key) {
                     Image(systemName: "star.fill")
-                        .font(.caption2)
+                        .font(.ui(.caption2))
                         .foregroundStyle(Theme.star)
                         .help("Starred")
                         .accessibilityLabel("Starred")
                 }
                 ForEach(f.labels.prefix(2), id: \.self) { label in
                     Text(label)
-                        .font(.caption2)
+                        .font(.ui(.caption2))
                         .padding(.horizontal, 4).padding(.vertical, 1)
                         .foregroundStyle(Theme.muted)
                         .background(Theme.panel, in: RoundedRectangle(cornerRadius: 3))
@@ -74,7 +74,7 @@ struct CardView: View {
                 }
                 if let est = board.estimate(for: issue) {
                     Text(est)
-                        .font(.caption.monospacedDigit())
+                        .font(.ui(.caption).monospacedDigit())
                         .foregroundStyle(Theme.muted)
                         .padding(.horizontal, 6).padding(.vertical, 1)
                         .background(Theme.panel, in: Capsule())
@@ -141,7 +141,7 @@ struct AvatarView: View {
                     image.resizable().scaledToFill()
                 } placeholder: {
                     Text(Self.initials(user.displayName))
-                        .font(.system(size: size * 0.4, weight: .semibold))
+                        .font(.system(size: UIScale.pt(size) * 0.4, weight: .semibold))
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .foregroundStyle(Theme.onAvatar)
                         .background(Theme.avatar)
@@ -156,7 +156,7 @@ struct AvatarView: View {
                     .accessibilityLabel("Unassigned")
             }
         }
-        .frame(width: size, height: size)
+        .frame(width: UIScale.pt(size), height: UIScale.pt(size))
     }
 
     static func initials(_ name: String) -> String {

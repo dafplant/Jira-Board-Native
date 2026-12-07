@@ -29,7 +29,7 @@ struct AssignPicker: View {
                 .textFieldStyle(.roundedBorder)
                 .onSubmit { if let first = shown.first { pick(first) } }
             Text(searchError ?? (results == nil ? "Suggested" : "Search results"))
-                .font(.caption)
+                .font(.ui(.caption))
                 .foregroundStyle(.secondary)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {

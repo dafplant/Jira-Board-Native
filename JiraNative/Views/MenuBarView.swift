@@ -48,7 +48,7 @@ struct MenuBarView: View {
                             sectionTitle("Mentions")
                             Spacer()
                             Button("Clear") { inbox.clearMentions() }
-                                .buttonStyle(.link).pointerStyle(.link).font(.caption).padding(.trailing, 10).padding(.top, 8)
+                                .buttonStyle(.link).pointerStyle(.link).font(.ui(.caption)).padding(.trailing, 10).padding(.top, 8)
                         }
                         ForEach(inbox.mentions) { m in
                             row(key: m.key, title: "\(m.author): \(m.text)", type: nil,
@@ -69,7 +69,7 @@ struct MenuBarView: View {
 
     private var header: some View {
         HStack {
-            Text("My Issues").font(.headline)
+            Text("My Issues").font(.ui(.headline))
             Spacer()
             if let error = inbox.error {
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).help(error)
@@ -116,7 +116,7 @@ struct MenuBarView: View {
     }
 
     private func sectionTitle(_ s: String) -> some View {
-        Text(s.uppercased()).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+        Text(s.uppercased()).font(.ui(.caption2).weight(.semibold)).foregroundStyle(.secondary)
             .padding(.horizontal, 12).padding(.top, 8).padding(.bottom, 2)
     }
 
@@ -132,10 +132,10 @@ struct MenuBarView: View {
                 RoundedRectangle(cornerRadius: 2)
                     .fill(type.flatMap { issueTypeColors[$0.lowercased()] } ?? .secondary.opacity(0.5))
                     .frame(width: 6, height: 6)
-                Text(key).font(.caption.monospaced()).foregroundStyle(.secondary)
+                Text(key).font(.ui(.caption).monospaced()).foregroundStyle(.secondary)
                 Text(title).lineLimit(1).truncationMode(.tail)
                 Spacer(minLength: 0)
-                if let detail { Text(detail).font(.caption).foregroundStyle(.tertiary).fixedSize() }
+                if let detail { Text(detail).font(.ui(.caption)).foregroundStyle(.tertiary).fixedSize() }
             }
         }
     }

@@ -88,7 +88,7 @@ struct ADFBlock: View {
         case "codeBlock":
             ScrollView(.horizontal) {
                 Text(node.content.compactMap { $0["text"]?.string }.joined())
-                    .font(.system(.callout, design: .monospaced))
+                    .font(.ui(.callout, design: .monospaced))
                     .padding(10)
             }
             .background(Theme.panel, in: RoundedRectangle(cornerRadius: 4))
@@ -133,9 +133,9 @@ struct ADFBlock: View {
 
     static func headingFont(_ level: Int) -> Font {
         switch level {
-        case 1: .title2.weight(.semibold)
-        case 2: .title3.weight(.semibold)
-        default: .headline
+        case 1: .ui(.title2).weight(.semibold)
+        case 2: .ui(.title3).weight(.semibold)
+        default: .ui(.headline)
         }
     }
 
@@ -315,7 +315,7 @@ enum ADFInline {
             return AttributedString(a?["text"]?.string ?? a?["shortName"]?.string ?? "")
         case "status":
             var s = AttributedString(" \((a?["text"]?.string ?? "").uppercased()) ")
-            s.font = .caption.weight(.semibold)
+            s.font = .ui(.caption).weight(.semibold)
             s.backgroundColor = statusColor(a?["color"]?.string).opacity(0.2)
             return s
         case "date":

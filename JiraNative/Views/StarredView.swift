@@ -50,22 +50,22 @@ struct StarredView: View {
         return HStack(spacing: 8) {
             RoundedRectangle(cornerRadius: 3)
                 .fill(issueTypeColors[type.lowercased()] ?? .gray)
-                .frame(width: 12, height: 12)
+                .frame(width: UIScale.pt(12), height: UIScale.pt(12))
                 .help(type)
-            Text(star.key).font(.callout.monospaced()).foregroundStyle(Theme.muted)
+            Text(star.key).font(.ui(.callout).monospaced()).foregroundStyle(Theme.muted)
             Text(f?.summary ?? star.summary)
                 .lineLimit(1)
                 .strikethrough(f?.isDone == true, color: .secondary)
             Spacer(minLength: 8)
             switch loaded[star.key] {
             case .failed(let message):
-                Text(message).font(.caption).foregroundStyle(.red)
+                Text(message).font(.ui(.caption)).foregroundStyle(.red)
             case .issue(let i):
                 if let parent = i.fields.parentLabel {
-                    Text(parent).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    Text(parent).font(.ui(.caption)).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Text(i.fields.status.name)
-                    .font(.caption)
+                    .font(.ui(.caption))
                     .padding(.horizontal, 6).padding(.vertical, 2)
                     .background(Theme.panel, in: RoundedRectangle(cornerRadius: 3))
                 AvatarView(user: i.fields.assignee, size: 20)
