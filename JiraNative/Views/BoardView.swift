@@ -50,15 +50,12 @@ struct BoardView: View {
                     .help(board.lastLoad.map { "Updated \($0.formatted(date: .omitted, time: .shortened))" } ?? "Refresh")
                 }
             }
-            .inspector(isPresented: Binding(
-                get: { board.selectedKey != nil },
-                set: { if !$0 { board.selectedKey = nil } }
-            )) {
+            .overlay {
                 if let key = board.selectedKey {
-                    IssueDetailView(key: key, onOpen: { board.selectedKey = $0 }, onClose: { board.selectedKey = nil })
-                        .inspectorColumnWidth(min: 380, ideal: 520, max: 900)
+                    IssueModal(key: key, onOpen: { board.selectedKey = $0 }, onClose: { board.selectedKey = nil })
                 }
             }
+            .animation(.snappy(duration: 0.2), value: board.selectedKey == nil)
             .transitionSheet(prompter)
             .overlay(alignment: .bottom) {
                 if let error = board.error {
@@ -164,6 +161,31 @@ struct ColumnView: View {
             return true
         } isTargeted: { isTargeted = $0 }
         .animation(.snappy(duration: 0.2), value: issues.map(\.key))
+    }
+}
+
+/// The selected issue as a centred card over a dimmed board. Click outside or Esc closes it.
+private struct IssueModal: View {
+    let key: String
+    let onOpen: (String) -> Void
+    let onClose: () -> Void
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack {
+                Color.black.opacity(0.3)
+                    .contentShape(Rectangle())
+                    .onTapGesture(perform: onClose)
+                IssueDetailView(key: key, onOpen: onOpen, onClose: onClose)
+                    .frame(width: min(900, geo.size.width - 32), height: max(0, geo.size.height - 32))
+                    .background(.background, in: RoundedRectangle(cornerRadius: 10))
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.separator))
+                    .shadow(color: .black.opacity(0.25), radius: 20, y: 8)
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
+        }
+        .transition(.opacity)
     }
 }
 

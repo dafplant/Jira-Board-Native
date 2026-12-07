@@ -91,7 +91,11 @@ struct CardView: View {
         .overlay(alignment: .topTrailing) {
             if board.busyKeys.contains(issue.key) { ProgressView().controlSize(.small).padding(6) }
         }
-        .onTapGesture { board.selectedKey = issue.key }
+        .onTapGesture {
+            // ⌘-click opens a tab, like a link in a browser.
+            if NSEvent.modifierFlags.contains(.command) { IssueTabs.open(issue.key, with: openWindow) }
+            else { board.selectedKey = issue.key }
+        }
         .draggable(issue.key) {
             Text("\(issue.key)  \(f.summary)")
                 .lineLimit(1)
@@ -102,6 +106,7 @@ struct CardView: View {
         .onHover { inside in if inside { details.prefetch(issue.key, estField: board.estField) } }
         .accessibilityAddTraits(.isButton)
         .contextMenu {
+            Button("Open in New Tab") { IssueTabs.open(issue.key, with: openWindow) }
             Button("Open in New Window") { openWindow(id: "issue", value: issue.key) }
             if let jiraURL { Button("Open in Jira") { openURL(jiraURL) } }
             Button(stars.isStarred(issue.key) ? "Unstar" : "Star") { stars.toggle(issue) }

@@ -1,12 +1,12 @@
 import SwiftUI
 
 /// Read-only issue detail: fields, description, rich-text fields, attachments and comments.
-/// Shown in the board's inspector and in standalone issue windows.
+/// Shown in the board's issue modal and in standalone issue windows.
 struct IssueDetailView: View {
     let key: String
     /// Navigates to another issue (the parent link) in the same place.
     var onOpen: (String) -> Void
-    /// Shown as a close button when set (the inspector).
+    /// Shown as a close button when set (the board modal).
     var onClose: (() -> Void)?
 
     @Environment(DetailStore.self) private var details
@@ -14,6 +14,7 @@ struct IssueDetailView: View {
     @Environment(StarStore.self) private var stars
     @Environment(AppSettings.self) private var settings
     @Environment(\.openURL) private var openURL
+    @Environment(\.openWindow) private var openWindow
 
     private enum Phase {
         case loading
@@ -222,6 +223,12 @@ struct IssueDetailView: View {
                     .accessibilityLabel("Open in Jira")
             }
             if let onClose {
+                Button {
+                    onClose()
+                    IssueTabs.open(key, with: openWindow)
+                } label: { Image(systemName: "macwindow.badge.plus") }
+                    .help("Open in New Tab")
+                    .accessibilityLabel("Open in New Tab")
                 Button(action: onClose) { Image(systemName: "xmark") }
                     .keyboardShortcut(.cancelAction)
                     .help("Close (Esc)")

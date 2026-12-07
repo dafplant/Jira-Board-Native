@@ -157,7 +157,7 @@ struct CommentTextView: NSViewRepresentable {
 
         init(_ parent: CommentTextView) { self.parent = parent }
 
-        /// A local key monitor: SwiftUI shortcuts (Esc closes the inspector) would otherwise
+        /// A local key monitor: SwiftUI shortcuts (Esc closes the issue modal) would otherwise
         /// see these keys before the text view does.
         func install(_ tv: NSTextView) {
             textView = tv

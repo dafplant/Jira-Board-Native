@@ -45,7 +45,8 @@ struct JiraNativeApp: App {
                 .environment(details)
         }
 
-        // One window per issue, opened from a card's context menu or the Starred list.
+        // One window per issue, opened from a card's context menu or the Starred list,
+        // or as a tab of the board window (`IssueTabs`).
         WindowGroup("Issue", id: "issue", for: String.self) { $key in
             if let current = key {
                 IssueDetailView(key: current, onOpen: { key = $0 })
@@ -55,6 +56,7 @@ struct JiraNativeApp: App {
                     .environment(details)
                     .frame(minWidth: 480, minHeight: 420)
                     .navigationTitle(current)
+                    .background(TabJoiner())
             }
         }
         .defaultSize(width: 640, height: 760)
