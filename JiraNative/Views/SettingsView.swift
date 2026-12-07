@@ -16,7 +16,7 @@ struct SettingsView: View {
                     .onSubmit(saveToken)
                 TextField("Board ID", text: $settings.boardId)
             } footer: {
-                Link("Create an API token", destination: URL(string: "https://id.atlassian.com/manage-profile/security/api-tokens")!)
+                Link("Create an API token", destination: URL(string: "https://id.atlassian.com/manage-profile/security/api-tokens")!).pointerStyle(.link)
                     .font(.caption)
             }
             Section {
@@ -29,11 +29,11 @@ struct SettingsView: View {
                 }
             }
             HStack {
-                Button("Import .env…") { importing = true }
+                Button("Import .env…") { importing = true }.pointerStyle(.link)
                 Spacer()
                 if let message { Text(message).font(.caption).foregroundStyle(.secondary) }
                 Button("Save Token", action: saveToken).disabled(token.isEmpty)
-                    .keyboardShortcut(.defaultAction)
+                    .keyboardShortcut(.defaultAction).pointerStyle(.link)
             }
         }
         .formStyle(.grouped)

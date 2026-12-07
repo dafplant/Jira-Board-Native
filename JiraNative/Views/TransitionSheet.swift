@@ -84,7 +84,7 @@ struct TransitionSheet: View {
                 HStack(spacing: 4) {
                     Text("Needs fields this app can't edit (\(unsupported.joined(separator: ", "))).")
                     if let url = settings.siteURL?.appending(path: "browse/\(issue.key)") {
-                        Link("Open in Jira", destination: url)
+                        Link("Open in Jira", destination: url).pointerStyle(.link)
                     }
                 }
                 .font(.callout)
@@ -93,10 +93,10 @@ struct TransitionSheet: View {
             HStack {
                 Spacer()
                 Button("Cancel", role: .cancel) { done(nil) }
-                    .keyboardShortcut(.cancelAction)
+                    .keyboardShortcut(.cancelAction).pointerStyle(.link)
                 Button("Move") { done(TransitionChoice(transition: current, fields: values)) }
                     .keyboardShortcut(.defaultAction)
-                    .disabled(!isValid)
+                    .disabled(!isValid).pointerStyle(.link)
             }
         }
         .padding(20)

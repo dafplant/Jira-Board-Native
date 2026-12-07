@@ -113,10 +113,10 @@ private struct TimeSheetLayout<Fields: View>: View {
                 if saving { ProgressView().controlSize(.small) }
                 Spacer()
                 Button("Cancel", role: .cancel) { dismiss() }
-                    .keyboardShortcut(.cancelAction)
+                    .keyboardShortcut(.cancelAction).pointerStyle(.link)
                 Button("Save") { Task { await save() } }
                     .keyboardShortcut(.defaultAction)
-                    .disabled(!canSave || saving)
+                    .disabled(!canSave || saving).pointerStyle(.link)
             }
         }
         .padding(20)

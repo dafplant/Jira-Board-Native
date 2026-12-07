@@ -29,7 +29,7 @@ struct StarredView: View {
         .navigationTitle("Starred")
         .toolbar {
             Button { Task { await load() } } label: { Label("Refresh", systemImage: "arrow.clockwise") }
-                .disabled(isLoading)
+                .disabled(isLoading).pointerStyle(.link)
         }
         .task(id: stars.stars.map(\.key)) { await load() }
     }
@@ -76,12 +76,13 @@ struct StarredView: View {
                 Image(systemName: "star.fill").foregroundStyle(.yellow)
             }
             .buttonStyle(.borderless)
-            .help("Unstar")
+            .help("Unstar").pointerStyle(.link)
             .accessibilityLabel("Unstar \(star.key)")
         }
         .padding(.vertical, 2)
         .contentShape(Rectangle())
         .onTapGesture { openWindow(id: "issue", value: star.key) }
+        .pointerStyle(.link)
         .contextMenu {
             Button("Open") { openWindow(id: "issue", value: star.key) }
             Button("Open in Jira") { open(star.key) }

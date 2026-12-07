@@ -124,7 +124,7 @@ struct ADFBlock: View {
                 ADFBlocks(nodes: node.content).padding(.top, 4)
             }
         case "blockCard", "embedCard":
-            if let url = ADFInline.safeURL(a?["url"]?.string) { Link(url.absoluteString, destination: url) }
+            if let url = ADFInline.safeURL(a?["url"]?.string) { Link(url.absoluteString, destination: url).pointerStyle(.link) }
         default:
             // Unknown block: show whatever it contains rather than dropping it.
             if !node.content.isEmpty { ADFBlocks(nodes: node.content) }
@@ -230,6 +230,7 @@ struct AttachmentView: View {
                         .frame(maxWidth: min(width ?? image.size.width, 600), alignment: .leading)
                         .clipShape(RoundedRectangle(cornerRadius: 4))
                         .onTapGesture { open() }
+                        .pointerStyle(.link)
                         .help("\(attachment.filename) — click to open full size")
                         .accessibilityLabel(attachment.filename)
                 } else {
@@ -263,6 +264,7 @@ struct AttachmentRow: View {
             }
         }
         .buttonStyle(.link)
+        .pointerStyle(.link)
     }
 }
 

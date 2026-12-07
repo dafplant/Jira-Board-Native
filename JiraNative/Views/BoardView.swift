@@ -32,7 +32,7 @@ struct BoardView: View {
                         Label(board.peopleLabel, systemImage: board.people.isEmpty ? "person.2" : "person.2.fill")
                             .labelStyle(.titleAndIcon)
                     }
-                    .help("Filter by assignee")
+                    .help("Filter by assignee").pointerStyle(.link)
                     .popover(isPresented: $showPeople, arrowEdge: .bottom) { PeoplePicker() }
                 }
                 ToolbarItem {
@@ -40,14 +40,14 @@ struct BoardView: View {
                         Label("Starred", systemImage: "star")
                     }
                     .badge(stars.stars.count)
-                    .help("Starred issues (⇧⌘S)")
+                    .help("Starred issues (⇧⌘S)").pointerStyle(.link)
                 }
                 ToolbarItem {
                     Button { Task { await board.refreshIssues() } } label: {
                         Label("Refresh", systemImage: "arrow.clockwise")
                     }
                     .disabled(board.isLoading)
-                    .help(board.lastLoad.map { "Updated \($0.formatted(date: .omitted, time: .shortened))" } ?? "Refresh")
+                    .help(board.lastLoad.map { "Updated \($0.formatted(date: .omitted, time: .shortened))" } ?? "Refresh").pointerStyle(.link)
                 }
             }
             .overlay {
@@ -74,7 +74,7 @@ struct BoardView: View {
                 } description: {
                     Text(board.error ?? "")
                 } actions: {
-                    Button("Try Again") { Task { await board.load() } }
+                    Button("Try Again") { Task { await board.load() } }.pointerStyle(.link)
                 }
             }
         } else if board.sprints?.isEmpty == true {
@@ -86,10 +86,15 @@ struct BoardView: View {
 
     private var columnsView: some View {
         let groups = board.issuesByColumn
-        return ScrollView(.horizontal) {
-            HStack(alignment: .top, spacing: 12) {
+        let count = board.columns.count
+        return VStack(spacing: 0) {
+            SprintBar(counts: groups.map(\.count), stages: (0..<count).map { Theme.stage(at: $0, of: count) },
+                      doneCount: groups.joined().filter(\.fields.isDone).count)
+                .padding(.horizontal, 16).padding(.top, 12)
+            ScrollView(.horizontal) {
+            HStack(alignment: .top, spacing: 14) {
                 ForEach(Array(board.columns.enumerated()), id: \.offset) { i, column in
-                    ColumnView(name: column.name, issues: groups[i]) { key in
+                    ColumnView(name: column.name, issues: groups[i], stage: Theme.stage(at: i, of: count)) { key in
                         Task {
                             await board.move(key, toColumn: i, prompt: prompter.ask)
                             details.invalidate(key)
@@ -97,16 +102,18 @@ struct BoardView: View {
                     }
                 }
             }
-            .padding(12)
+            .padding(.horizontal, 16).padding(.vertical, 12)
             .frame(maxHeight: .infinity, alignment: .top)
+            }
         }
+        .background(Theme.boardBackground)
         .overlay {
             if !board.isLoading && groups.allSatisfy(\.isEmpty) {
                 if board.hasFilters && !board.issues.isEmpty {
                     ContentUnavailableView {
                         Label("No issues match these filters.", systemImage: "line.3.horizontal.decrease.circle")
                     } actions: {
-                        Button("Clear Filters") { board.clearFilters() }
+                        Button("Clear Filters") { board.clearFilters() }.pointerStyle(.link)
                     }
                 } else {
                     ContentUnavailableView(board.sprintId != nil ? "No issues in this sprint." : "No issues in this board view.",
@@ -120,39 +127,46 @@ struct BoardView: View {
 struct ColumnView: View {
     let name: String
     let issues: [Issue]
+    let stage: Theme.Stage
     /// A card (by key) was dropped here.
     let onDrop: (String) -> Void
     @State private var isTargeted = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
+            HStack(spacing: 8) {
+                Circle().fill(stage.hue).frame(width: 9, height: 9)
                 Text(name.uppercased())
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .font(.columnHeader)
+                    .tracking(1.1)
+                    .foregroundStyle(stage.ink)
+                    .lineLimit(1)
                 Text("\(issues.count)")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.tertiary)
+                    .font(.caption2.monospacedDigit().weight(.bold))
+                    .foregroundStyle(stage.onHue)
+                    .padding(.horizontal, 6).padding(.vertical, 1)
+                    .background(stage.hue, in: Capsule())
                 Spacer()
             }
-            .padding(.horizontal, 4)
+            .padding(.horizontal, 4).padding(.top, 2)
+            .accessibilityElement(children: .combine)
             ScrollView(.vertical) {
-                LazyVStack(spacing: 8) {
+                LazyVStack(spacing: 10) {
                     ForEach(issues) { CardView(issue: $0) }
                 }
                 .padding(.bottom, 8)
             }
             .scrollIndicators(.automatic)
         }
-        .padding(8)
+        .padding(10)
         .frame(width: 280)
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
+        .background(stage.wash, in: RoundedRectangle(cornerRadius: 14))
         .overlay {
             if isTargeted {
-                RoundedRectangle(cornerRadius: 10)
-                    .strokeBorder(.tint, style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
-                    .background(Color.accentColor.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
+                RoundedRectangle(cornerRadius: 14)
+                    .strokeBorder(stage.hue, style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
+                    .background(stage.hue.opacity(0.08), in: RoundedRectangle(cornerRadius: 14))
             }
         }
         .dropDestination(for: String.self) { keys, _ in
@@ -161,6 +175,43 @@ struct ColumnView: View {
             return true
         } isTargeted: { isTargeted = $0 }
         .animation(.snappy(duration: 0.2), value: issues.map(\.key))
+    }
+}
+
+/// Issues per column as one segmented bar: how far the sprint has got, at a glance.
+private struct SprintBar: View {
+    let counts: [Int]
+    let stages: [Theme.Stage]
+    let doneCount: Int
+
+    var body: some View {
+        let total = counts.reduce(0, +)
+        VStack(alignment: .leading, spacing: 5) {
+            GeometryReader { geo in
+                let gaps = CGFloat(max(0, counts.filter { $0 > 0 }.count - 1)) * 2
+                HStack(spacing: 2) {
+                    ForEach(Array(counts.enumerated()), id: \.offset) { i, n in
+                        if n > 0 {
+                            Rectangle().fill(stages[i].hue)
+                                .frame(width: max(0, geo.size.width - gaps) * CGFloat(n) / CGFloat(max(total, 1)))
+                        }
+                    }
+                }
+            }
+            .frame(height: 8)
+            .background(Theme.pill)
+            .clipShape(Capsule())
+            HStack {
+                Text("\(total) \(total == 1 ? "issue" : "issues")")
+                Spacer()
+                Text("\(doneCount) done")
+            }
+            .font(.caption2.monospacedDigit())
+            .foregroundStyle(.secondary)
+        }
+        .animation(.snappy(duration: 0.3), value: counts)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(total) issues, \(doneCount) done")
     }
 }
 
@@ -197,7 +248,7 @@ private struct ErrorBanner: View {
         HStack {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red)
             Text(message).lineLimit(2)
-            Button("Dismiss", action: dismiss).buttonStyle(.borderless)
+            Button("Dismiss", action: dismiss).buttonStyle(.borderless).pointerStyle(.link)
         }
         .padding(10)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))

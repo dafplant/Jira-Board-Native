@@ -66,6 +66,7 @@ struct AssignPicker: View {
             .padding(.vertical, 4).padding(.horizontal, 6)
         }
         .buttonStyle(.plain)
+        .pointerStyle(.link)
     }
 
     private func search() async {

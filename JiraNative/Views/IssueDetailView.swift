@@ -45,7 +45,7 @@ struct IssueDetailView: View {
                 } description: {
                     Text(message)
                 } actions: {
-                    Button("Try Again") { Task { await load(fresh: true) } }
+                    Button("Try Again") { Task { await load(fresh: true) } }.pointerStyle(.link)
                 }
             case .loaded(let detail, let rich):
                 content(detail, rich)
@@ -188,7 +188,9 @@ struct IssueDetailView: View {
                 }
             }
             .padding(20)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            // A readable column, centred when the window is wider (issue tabs).
+            .frame(maxWidth: 900, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
     }
 
@@ -206,21 +208,26 @@ struct IssueDetailView: View {
                 Button("\(parent.key) /") { onOpen(parent.key) }
                     .buttonStyle(.link)
                     .help(parent.fields?.summary ?? parent.key)
+                    .pointerStyle(.link)
             }
-            Text(key).font(.headline.monospaced()).textSelection(.enabled)
+            SelectableLabel(text: key, font: .monospacedSystemFont(ofSize: NSFont.systemFontSize + 1, weight: .bold))
+                .fixedSize()
             Spacer()
             Button { stars.set(d.issue, starred: !starred) } label: {
                 Image(systemName: starred ? "star.fill" : "star").foregroundStyle(starred ? .yellow : .secondary)
             }
             .help(starred ? "Unstar" : "Star")
             .accessibilityLabel(starred ? "Unstar" : "Star")
+            .pointerStyle(.link)
             Button { Task { await load(fresh: true) } } label: { Image(systemName: "arrow.clockwise") }
                 .help("Reload")
                 .accessibilityLabel("Reload")
+                .pointerStyle(.link)
             if let url = settings.siteURL?.appending(path: "browse/\(key)") {
                 Button { openURL(url) } label: { Image(systemName: "arrow.up.right.square") }
                     .help("Open in Jira")
                     .accessibilityLabel("Open in Jira")
+                    .pointerStyle(.link)
             }
             if let onClose {
                 Button {
@@ -229,10 +236,12 @@ struct IssueDetailView: View {
                 } label: { Image(systemName: "macwindow.badge.plus") }
                     .help("Open in New Tab")
                     .accessibilityLabel("Open in New Tab")
+                    .pointerStyle(.link)
                 Button(action: onClose) { Image(systemName: "xmark") }
                     .keyboardShortcut(.cancelAction)
                     .help("Close (Esc)")
                     .accessibilityLabel("Close")
+                    .pointerStyle(.link)
             }
         }
         .buttonStyle(.borderless)
@@ -255,6 +264,7 @@ struct IssueDetailView: View {
                         .fixedSize()
                         .disabled(working)
                         .help("Change status")
+                        .pointerStyle(.link)
                     }
                     if working { ProgressView().controlSize(.small) }
                 }
@@ -270,6 +280,7 @@ struct IssueDetailView: View {
                 .buttonStyle(.plain)
                 .disabled(working)
                 .help("Assign")
+                .pointerStyle(.link)
                 .popover(isPresented: $showAssign, arrowEdge: .bottom) {
                     AssignPicker(key: key, current: f.assignee, reporter: d.reporter) { user in
                         Task { await assign(user) }
@@ -287,8 +298,8 @@ struct IssueDetailView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     if let tt = d.timeTracking { TimeTrackingView(tt: tt) }
                     HStack {
-                        Button("Log Time…") { showLogWork = true }
-                        Button("Set Remaining…") { showRemaining = true }
+                        Button("Log Time…") { showLogWork = true }.pointerStyle(.link)
+                        Button("Set Remaining…") { showRemaining = true }.pointerStyle(.link)
                     }
                     .controlSize(.small)
                 }
@@ -444,16 +455,16 @@ struct CommentView: View {
     @ViewBuilder private var actions: some View {
         HStack(spacing: 10) {
             if comment.author?.accountId != nil {
-                Button("Reply") { inline = .reply(commentId: comment.id) }
+                Button("Reply") { inline = .reply(commentId: comment.id) }.pointerStyle(.link)
             }
             if isMine {
                 if ADFBuilder.editableText(comment.body) != nil {
-                    Button("Edit") { inline = .edit(commentId: comment.id) }
+                    Button("Edit") { inline = .edit(commentId: comment.id) }.pointerStyle(.link)
                 } else if let url = editInJiraURL {
                     Link("Edit in Jira", destination: url)
-                        .help("Has formatting this app can't edit")
+                        .help("Has formatting this app can't edit").pointerStyle(.link)
                 }
-                Button("Delete", action: onDelete)
+                Button("Delete", action: onDelete).pointerStyle(.link)
             }
         }
         .buttonStyle(.link)

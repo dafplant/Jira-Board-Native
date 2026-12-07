@@ -16,12 +16,6 @@ struct CardView: View {
     @Environment(\.openWindow) private var openWindow
     let issue: Issue
 
-    private static let priorities: [String: (String, Color)] = [
-        "highest": ("⇈", .init(hex: 0xD04437)), "high": ("↑", .init(hex: 0xE2483D)),
-        "medium": ("=", .init(hex: 0xE97F33)), "low": ("↓", .init(hex: 0x2A8735)),
-        "lowest": ("⇊", .init(hex: 0x57A55A)),
-    ]
-
     private var jiraURL: URL? {
         settings.siteURL?.appending(path: "browse/\(issue.key)")
     }
@@ -29,7 +23,7 @@ struct CardView: View {
     var body: some View {
         let f = issue.fields
         let type = f.issuetype?.name ?? ""
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             if let parent = f.parentLabel {
                 Text(parent)
                     .font(.caption)
@@ -43,14 +37,14 @@ struct CardView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 6) {
-                RoundedRectangle(cornerRadius: 3)
-                    .fill(issueTypeColors[type.lowercased()] ?? .gray)
-                    .frame(width: 12, height: 12)
-                    .help(type)
-                    .accessibilityLabel(type)
+                let chip = Theme.typeChip(type)
                 Text(issue.key)
-                    .font(.caption.monospaced())
-                    .foregroundStyle(.secondary)
+                    .font(.caption.monospaced().weight(.bold))
+                    .foregroundStyle(chip.text)
+                    .padding(.horizontal, 6).padding(.vertical, 2)
+                    .background(chip.background, in: RoundedRectangle(cornerRadius: 5))
+                    .help(type)
+                    .accessibilityLabel("\(type) \(issue.key)")
                 if stars.isStarred(issue.key) {
                     Image(systemName: "star.fill")
                         .font(.caption2)
@@ -62,31 +56,34 @@ struct CardView: View {
                     Text(label)
                         .font(.caption2)
                         .padding(.horizontal, 5).padding(.vertical, 1)
-                        .background(.quaternary, in: Capsule())
+                        .foregroundStyle(Theme.pillText)
+                        .background(Theme.pill, in: Capsule())
                         .lineLimit(1)
                 }
                 Spacer(minLength: 0)
-                if let p = f.priority, let (icon, color) = Self.priorities[p.name.lowercased()] {
-                    Text(icon).foregroundStyle(color).help(p.name).accessibilityLabel("\(p.name) priority")
+                if let p = f.priority, let (icon, color) = Theme.priorities[p.name.lowercased()] {
+                    Text(icon).fontWeight(.bold).foregroundStyle(color).help(p.name).accessibilityLabel("\(p.name) priority")
                 }
                 if let est = board.estimate(for: issue) {
                     Text(est)
                         .font(.caption.monospacedDigit())
-                        .padding(.horizontal, 5).padding(.vertical, 1)
-                        .background(.quaternary, in: Capsule())
+                        .foregroundStyle(Theme.pillText)
+                        .padding(.horizontal, 6).padding(.vertical, 1)
+                        .background(Theme.pill, in: Capsule())
                         .help(board.estLabel)
                 }
                 AvatarView(user: f.assignee, size: 22)
             }
         }
-        .padding(10)
-        .background(.background, in: RoundedRectangle(cornerRadius: 8))
+        .padding(.horizontal, 12).padding(.vertical, 11)
+        .background(Theme.cardBackground, in: RoundedRectangle(cornerRadius: 10))
         .overlay {
             let selected = board.selectedKey == issue.key
-            RoundedRectangle(cornerRadius: 8)
-                .strokeBorder(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.separator), lineWidth: selected ? 2 : 1)
+            RoundedRectangle(cornerRadius: 10)
+                .strokeBorder(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(Theme.cardStroke), lineWidth: selected ? 2 : 1)
         }
-        .contentShape(RoundedRectangle(cornerRadius: 8))
+        .shadow(color: .black.opacity(0.06), radius: 1.5, y: 1)
+        .contentShape(RoundedRectangle(cornerRadius: 10))
         .opacity(board.busyKeys.contains(issue.key) ? 0.55 : 1)
         .overlay(alignment: .topTrailing) {
             if board.busyKeys.contains(issue.key) { ProgressView().controlSize(.small).padding(6) }
@@ -105,6 +102,7 @@ struct CardView: View {
         }
         .onHover { inside in if inside { details.prefetch(issue.key, estField: board.estField) } }
         .accessibilityAddTraits(.isButton)
+        .pointerStyle(.link)
         .contextMenu {
             Button("Open in New Tab") { IssueTabs.open(issue.key, with: openWindow) }
             Button("Open in New Window") { openWindow(id: "issue", value: issue.key) }

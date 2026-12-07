@@ -27,7 +27,7 @@ struct PeoplePicker: View {
             }
             Divider().padding(.vertical, 6)
             Button("Show Everyone") { board.people = [] }
-                .disabled(board.people.isEmpty)
+                .disabled(board.people.isEmpty).pointerStyle(.link)
         }
         .padding(12)
         .frame(minWidth: 240)
