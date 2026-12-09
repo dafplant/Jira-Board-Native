@@ -16,7 +16,7 @@ set -euo pipefail
 
 VERSION="${1:-}"
 PUBLISH="${2:-}"
-REPO="dafplant/Jira-Board-Native"
+REPO="dafplant/Nira"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TAP_DIR="${TAP_DIR:-$ROOT/../homebrew-tap}"
 NOTARY_PROFILE="${NOTARY_PROFILE:-nira-notary}"
