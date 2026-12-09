@@ -1,4 +1,4 @@
-# Jira Board (native)
+# Nira
 
 SwiftUI macOS rewrite of `../jira-board`. Personal use, no dependencies.
 It calls Jira Cloud directly. The API token is kept in the login Keychain, and email, site and board ID are in UserDefaults.
@@ -7,7 +7,7 @@ It calls Jira Cloud directly. The API token is kept in the login Keychain, and e
 Open `JiraNative.xcodeproj` in Xcode and press ⌘R. Or from the command line:
 
 ```bash
-xcodebuild -project JiraNative.xcodeproj -scheme JiraNative -derivedDataPath build build && open build/Build/Products/Debug/JiraNative.app
+xcodebuild -project JiraNative.xcodeproj -scheme JiraNative -derivedDataPath build build && open build/Build/Products/Debug/Nira.app
 ```
 
 On first launch, open Settings (⌘,) and either fill in the fields or click **Import .env…** and choose `../jira-board/.env`.

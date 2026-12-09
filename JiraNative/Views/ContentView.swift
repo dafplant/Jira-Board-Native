@@ -29,7 +29,7 @@ struct ContentView: View {
                 }
             }
         }
-        .navigationTitle(board.boardName.isEmpty ? "Jira Board" : board.boardName)
+        .navigationTitle(board.boardName.isEmpty ? "Nira" : board.boardName)
         .navigationSubtitle(board.currentSprintName ?? "")
     }
 }
