@@ -37,6 +37,7 @@ struct JiraNativeApp: App {
             }
             CommandGroup(after: .windowArrangement) {
                 OpenStarredButton()
+                OpenBacklogButton()
             }
         }
 
@@ -49,6 +50,19 @@ struct JiraNativeApp: App {
                 .environment(stars)
                 .environment(details)
         }
+
+        // Future sprints and the backlog of the configured board, as a tab of the board window.
+        Window("Backlog", id: "backlog") {
+            BacklogView()
+                .uiScaled()
+                .tint(Theme.accent)
+                .environment(settings)
+                .environment(board)
+                .environment(stars)
+                .environment(details)
+                .background(TabJoiner())
+        }
+        .defaultSize(width: 900, height: 700)
 
         // One window per issue, opened from a card's context menu or the Starred list,
         // or as a tab of the board window (`IssueTabs`).
@@ -94,5 +108,14 @@ private struct OpenStarredButton: View {
     var body: some View {
         Button("Starred") { openWindow(id: "starred") }
             .keyboardShortcut("s", modifiers: [.command, .shift])
+    }
+}
+
+private struct OpenBacklogButton: View {
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Button("Backlog") { IssueTabs.openBacklog(with: openWindow) }
+            .keyboardShortcut("b", modifiers: [.command, .shift])
     }
 }

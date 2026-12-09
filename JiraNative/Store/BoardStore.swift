@@ -229,14 +229,16 @@ final class BoardStore {
     }
 
     /// Everyone with issues on the board: me first, then A–Z, Unassigned last.
-    var boardPeople: [Person] {
+    var boardPeople: [Person] { Self.people(in: issues, meId: me?.accountId) }
+
+    /// Everyone assigned to `issues`, with counts: me first, then A–Z, Unassigned last.
+    static func people(in issues: [Issue], meId: String?) -> [Person] {
         var byId: [String: Person] = [:]
         for issue in issues {
             let user = issue.fields.assignee
             let id = user?.accountId ?? Self.unassigned
             byId[id, default: Person(id: id, user: user, count: 0)].count += 1
         }
-        let meId = me?.accountId
         return byId.values.sorted { a, b in
             if (a.id == meId) != (b.id == meId) { return a.id == meId }
             if (a.id == Self.unassigned) != (b.id == Self.unassigned) { return b.id == Self.unassigned }
@@ -244,8 +246,10 @@ final class BoardStore {
         }
     }
 
-    var peopleLabel: String {
-        let picked = boardPeople.filter { people.contains($0.id) }
+    var peopleLabel: String { Self.label(for: people, among: boardPeople) }
+
+    static func label(for selection: Set<String>, among people: [Person]) -> String {
+        let picked = people.filter { selection.contains($0.id) }
         switch picked.count {
         case 0: return "Everyone"
         case 1: return picked[0].name

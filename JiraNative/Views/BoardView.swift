@@ -33,7 +33,15 @@ struct BoardView: View {
                             .labelStyle(.titleAndIcon)
                     }
                     .help("Filter by assignee").pointerStyle(.link)
-                    .popover(isPresented: $showPeople, arrowEdge: .bottom) { PeoplePicker() }
+                    .popover(isPresented: $showPeople, arrowEdge: .bottom) {
+                        PeoplePicker(people: board.boardPeople, selection: $board.people, meId: board.me?.accountId)
+                    }
+                }
+                ToolbarItem {
+                    Button { IssueTabs.openBacklog(with: openWindow) } label: {
+                        Label("Backlog", systemImage: "list.bullet.rectangle")
+                    }
+                    .help("Backlog (⇧⌘B)").pointerStyle(.link)
                 }
                 ToolbarItem {
                     Button { openWindow(id: "starred") } label: {

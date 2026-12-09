@@ -2,16 +2,17 @@ import SwiftUI
 
 /// Assignee filter: tick people to show only their issues. No ticks means everyone.
 struct PeoplePicker: View {
-    @Environment(BoardStore.self) private var board
+    let people: [BoardStore.Person]
+    @Binding var selection: Set<String>
+    var meId: String?
 
     var body: some View {
-        let meId = board.me?.accountId
         VStack(alignment: .leading, spacing: 0) {
-            ForEach(board.boardPeople) { person in
+            ForEach(people) { person in
                 Toggle(isOn: Binding(
-                    get: { board.people.contains(person.id) },
+                    get: { selection.contains(person.id) },
                     set: { on in
-                        if on { board.people.insert(person.id) } else { board.people.remove(person.id) }
+                        if on { selection.insert(person.id) } else { selection.remove(person.id) }
                     }
                 )) {
                     HStack(spacing: 8) {
@@ -26,8 +27,8 @@ struct PeoplePicker: View {
                 .padding(.vertical, 4)
             }
             Divider().padding(.vertical, 6)
-            Button("Show Everyone") { board.people = [] }
-                .disabled(board.people.isEmpty).pointerStyle(.link)
+            Button("Show Everyone") { selection = [] }
+                .disabled(selection.isEmpty).pointerStyle(.link)
         }
         .padding(12)
         .frame(minWidth: 240)
