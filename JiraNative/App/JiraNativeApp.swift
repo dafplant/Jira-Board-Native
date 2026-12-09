@@ -3,12 +3,16 @@ import SwiftUI
 @main
 struct JiraNativeApp: App {
     @State private var settings: AppSettings
-    @State private var board = BoardStore()
-    @State private var stars = StarStore()
+    @State private var board: BoardStore
+    @State private var stars: StarStore
     @State private var details: DetailStore
     @State private var inbox: InboxStore
 
     init() {
+        // Before anything reads UserDefaults or the Keychain.
+        LegacyMigration.run()
+        _board = State(initialValue: BoardStore())
+        _stars = State(initialValue: StarStore())
         let settings = AppSettings()
         _settings = State(initialValue: settings)
         _details = State(initialValue: DetailStore(settings: settings))

@@ -3,9 +3,9 @@ import Security
 
 /// Stores the Jira API token as a generic password in the login keychain.
 nonisolated enum Keychain {
-    private static let service = "local.jira-native"
+    static let service = "com.dafplant.nira"
 
-    static func read(account: String) -> String? {
+    static func read(account: String, service: String = Self.service) -> String? {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -20,7 +20,7 @@ nonisolated enum Keychain {
     }
 
     @discardableResult
-    static func save(_ value: String, account: String) -> Bool {
+    static func save(_ value: String, account: String, service: String = Self.service) -> Bool {
         let base: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,

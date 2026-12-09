@@ -182,7 +182,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MARKETING_VERSION = 0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = local.jira-native;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dafplant.nira;
 				PRODUCT_NAME = Nira;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
@@ -210,7 +210,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MARKETING_VERSION = 0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = local.jira-native;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dafplant.nira;
 				PRODUCT_NAME = Nira;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;

@@ -68,3 +68,8 @@ The project uses Xcode's synchronized folders, so new `.swift` files under `Jira
 6. ~~Menu bar extra, notifications~~
 
 Don't test mutations (steps 4–5) against real issues.
+
+## Release
+`scripts/release.sh <version>` builds a universal Release app into `build/release/`, packages `Nira-<version>.dmg` and writes the cask to `../homebrew-tap/Casks/nira.rb` (override with `TAP_DIR`). Add `--publish` to tag, push the tag, create the GitHub release and push the tap. Set `DEVELOPER_ID`, `TEAM_ID` and `NOTARY_PROFILE` to sign and notarize; without them the app is ad-hoc signed. See the header of the script.
+
+Install: `brew install --cask dafplant/tap/nira`
