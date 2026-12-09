@@ -10,9 +10,20 @@ nonisolated struct JiraUser: Codable, Hashable, Sendable {
     var avatarURL: URL? { avatarUrls?["48x48"].flatMap(URL.init(string:)) }
 }
 
-nonisolated struct Board: Codable, Sendable {
+nonisolated struct Board: Codable, Hashable, Sendable {
+    nonisolated struct Location: Codable, Hashable, Sendable {
+        var projectKey: String?
+        var projectName: String?
+        var displayName: String?
+    }
     var id: Int
     var name: String
+    /// "scrum", "kanban" or "simple".
+    var type: String?
+    var location: Location?
+
+    /// The board's project, for telling same-named boards apart.
+    var place: String? { location?.projectName ?? location?.displayName }
 }
 
 nonisolated struct BoardConfiguration: Codable, Sendable {

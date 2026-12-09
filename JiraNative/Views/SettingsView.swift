@@ -2,6 +2,8 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(AppSettings.self) private var settings
+    @Environment(BoardStore.self) private var board
+    @State private var choosingBoards = false
     @State private var token = ""
     @State private var importing = false
     @State private var message: String?
@@ -14,7 +16,13 @@ struct SettingsView: View {
                 TextField("Email", text: $settings.email)
                 SecureField("API token", text: $token, prompt: Text(settings.token.isEmpty ? "Paste token" : "Saved in Keychain"))
                     .onSubmit(saveToken)
-                TextField("Board ID", text: $settings.boardId)
+                LabeledContent("Boards") {
+                    HStack {
+                        Text(boardSummary).foregroundStyle(.secondary).lineLimit(2).truncationMode(.tail)
+                        Button("Choose…") { choosingBoards = true }
+                            .disabled(settings.connectionClient == nil).pointerStyle(.link)
+                    }
+                }
             } footer: {
                 Link("Create an API token", destination: URL(string: "https://id.atlassian.com/manage-profile/security/api-tokens")!).pointerStyle(.link)
                     .font(.ui(.caption))
@@ -59,6 +67,13 @@ struct SettingsView: View {
             }
         }
         .fileDialogBrowserOptions(.includeHiddenFiles)
+        .sheet(isPresented: $choosingBoards) { BoardPicker() }
+    }
+
+    private var boardSummary: String {
+        let ids = settings.boardIds
+        if ids.isEmpty { return settings.connectionClient == nil ? "Connect first" : "None" }
+        return ids.map { board.boardNames[$0] ?? "#\($0)" }.formatted(.list(type: .and))
     }
 
     private func saveToken() {

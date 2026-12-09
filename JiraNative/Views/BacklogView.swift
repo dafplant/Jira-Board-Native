@@ -47,7 +47,7 @@ struct BacklogView: View {
                 Button { Task { await load() } } label: { Label("Refresh", systemImage: "arrow.clockwise") }
                     .disabled(isLoading).help("Refresh").pointerStyle(.link)
             }
-            .task(id: settings.boardId) { await load() }
+            .task(id: settings.currentBoardId) { groups = []; await load() }
             .onChange(of: people) { UserDefaults.standard.set(Array(people), forKey: "backlog.people") }
     }
 
@@ -158,7 +158,7 @@ struct BacklogView: View {
     /// leaves out issues already planned into a sprint, so nothing shows twice.
     private func load() async {
         guard let client = settings.client,
-              let boardId = Int(settings.boardId.trimmingCharacters(in: .whitespaces)), boardId > 0 else { return }
+              let boardId = settings.currentBoardId else { return }
         isLoading = true
         defer { isLoading = false }
         let fields = ["summary", "status", "assignee", "issuetype", "priority", "parent", "labels", board.estField]

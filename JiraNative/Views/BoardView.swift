@@ -2,6 +2,7 @@ import SwiftUI
 
 struct BoardView: View {
     @Environment(BoardStore.self) private var board
+    @Environment(AppSettings.self) private var settings
     @Environment(StarStore.self) private var stars
     @Environment(DetailStore.self) private var details
     @Environment(\.openWindow) private var openWindow
@@ -13,6 +14,18 @@ struct BoardView: View {
         content
             .searchable(text: $board.query, placement: .toolbar, prompt: "Filter issues")
             .toolbar {
+                if settings.boardIds.count > 1 {
+                    ToolbarItem(placement: .navigation) {
+                        Picker("Board", selection: Binding(
+                            get: { settings.currentBoardId ?? 0 },
+                            set: { settings.activeBoardId = $0 })) {
+                            ForEach(settings.boardIds, id: \.self) { id in
+                                Text(board.boardNames[id] ?? "Board \(id)").tag(id)
+                            }
+                        }
+                        .help("Switch board")
+                    }
+                }
                 if let sprints = board.sprints, sprints.count > 1 {
                     ToolbarItem {
                         Picker("Sprint", selection: $board.sprintId) {

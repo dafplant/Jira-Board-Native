@@ -9,6 +9,8 @@ final class BoardStore {
     static let unassigned = "none"
 
     var boardName = ""
+    /// Names of every configured board, for the toolbar switcher.
+    var boardNames: [Int: String] = [:]
     var me: JiraUser?
     var columns: [BoardColumn] = []
     var estField: String?
@@ -41,10 +43,12 @@ final class BoardStore {
 
     private(set) var client: JiraClient?
     private var boardId = 0
+    private var allBoardIds: [Int] = []
 
     func configure(_ settings: AppSettings) {
         client = settings.client
-        let id = Int(settings.boardId.trimmingCharacters(in: .whitespaces)) ?? 0
+        allBoardIds = settings.boardIds
+        let id = settings.currentBoardId ?? 0
         if id != boardId { boardId = id; restoreCache() }
     }
 
@@ -60,6 +64,8 @@ final class BoardStore {
             async let myself: JiraUser = client.get("rest/api/3/myself")
             let (b, c, m) = try await (board, conf, myself)
             boardName = b.name
+            boardNames[boardId] = b.name
+            await loadBoardNames(client)
             me = m
             estField = c.estimation?.field?.fieldId
             estLabel = c.estimation?.field?.displayName ?? "Estimate"
@@ -77,6 +83,18 @@ final class BoardStore {
         } catch {
             // With a cached board on screen this shows as a banner, not a blank page.
             self.error = columns.isEmpty ? error.localizedDescription : "Couldn't refresh board: \(error.localizedDescription)"
+        }
+    }
+
+    /// Names for the other boards in the switcher. A board that fails to load shows by its ID.
+    private func loadBoardNames(_ client: JiraClient) async {
+        let missing = allBoardIds.filter { boardNames[$0] == nil }
+        guard !missing.isEmpty else { return }
+        await withTaskGroup(of: Board?.self) { group in
+            for id in missing {
+                group.addTask { try? await client.get("rest/agile/1.0/board/\(id)") as Board }
+            }
+            for await b in group { if let b { boardNames[b.id] = b.name } }
         }
     }
 
@@ -143,12 +161,17 @@ final class BoardStore {
         URL.applicationSupportDirectory.appending(path: "JiraNative/board-cache.json")
     }
 
+    /// One cache file per board, so switching boards draws instantly too.
+    private var cacheURL: URL {
+        Self.cacheURL.deletingLastPathComponent().appending(path: "board-cache-\(boardId).json")
+    }
+
     func saveCache() {
         let cache = Cache(v: Cache.version, boardId: boardId, boardName: boardName, me: me, estField: estField,
                           estLabel: estLabel, sprints: sprints, sprintId: sprintId, columns: columns,
                           issues: issues, lastLoad: lastLoad)
         do {
-            let url = Self.cacheURL
+            let url = cacheURL
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             try JSONEncoder().encode(cache).write(to: url, options: .atomic)
         } catch {
@@ -157,7 +180,8 @@ final class BoardStore {
     }
 
     private func restoreCache() {
-        guard let data = try? Data(contentsOf: Self.cacheURL),
+        // Falls back to the single-board cache from before multi-board support (checked by boardId below).
+        guard let data = (try? Data(contentsOf: cacheURL)) ?? (try? Data(contentsOf: Self.cacheURL)),
               let c = try? JSONDecoder().decode(Cache.self, from: data),
               c.v == Cache.version, c.boardId == boardId else {
             boardName = ""; columns = []; issues = []; sprints = []; sprintId = nil; lastLoad = nil
