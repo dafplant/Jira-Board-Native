@@ -1,6 +1,6 @@
 # Nira
 
-A native macOS app for Jira Cloud boards.
+A native macOS app for Jira Cloud boards. 5MB install, ~150MB RAM usage
 
 - Sprint boards and the backlog, with a switcher for several boards
 - Drag cards to change status; assign, log work and comment (with mentions and images)
@@ -12,9 +12,11 @@ Nira talks to your Jira site directly, with your email and an API token. Nothing
 Nira is an independent project, not made by or affiliated with Atlassian.
 
 ## Install
+
 Requires macOS 15 (Sequoia) or later, on Apple silicon or Intel.
 
 **Homebrew:**
+
 ```bash
 brew install --cask dafplant/tap/nira
 ```
@@ -22,6 +24,7 @@ brew install --cask dafplant/tap/nira
 **Or download:** get `Nira-<version>.dmg` from [Releases](https://github.com/dafplant/Nira/releases/latest), open it and drag **Nira** to **Applications**.
 
 ### First launch
+
 Nira isn't signed with an Apple Developer ID, so macOS blocks it the first time:
 
 1. Open Nira. macOS says it can't verify the app. Click **Done**.
@@ -31,24 +34,28 @@ Nira isn't signed with an Apple Developer ID, so macOS blocks it the first time:
 Or, in Terminal: `xattr -dr com.apple.quarantine /Applications/Nira.app`
 
 Then:
+
 - **Notifications:** allow them when asked, to be told when you're assigned or mentioned.
 - **Keychain:** when Nira asks to use the saved API token, enter your Mac password and click **Always Allow**.
 
 Nira also adds an icon to the menu bar.
 
 ### Updating
+
 - **Homebrew:** `brew update && brew upgrade --cask nira`
 - **Download:** get the new DMG from Releases and replace the app in Applications.
 
 After each update, macOS blocks the new version once and the Keychain asks again. Repeat the first-launch steps.
 
 ### Uninstalling
+
 - **Homebrew:** `brew uninstall --cask nira`. Add `--zap` to also remove settings.
 - **Download:** drag Nira from Applications to the Bin.
 
 The API token stays in the login keychain under `com.dafplant.nira`. Delete it in Keychain Access if you want it gone.
 
 ## Setup
+
 You need a Jira Cloud account with access to at least one board.
 
 1. **Create an API token.** Go to [id.atlassian.com › Security › API tokens](https://id.atlassian.com/manage-profile/security/api-tokens) and click **Create API token**. Copy it: Atlassian shows it only once. Settings also links to this page.
@@ -69,26 +76,30 @@ BOARD_ID=12, 34   # one ID or several, separated by commas
 ```
 
 ### Settings reference
-| Setting | Notes |
-|---|---|
-| Jira site | Must be https. |
-| Email / API token | Used for Basic auth. To change the token, paste a new one and save it. |
-| Boards | Any number. With more than one, a **Board** switcher appears at the left of the toolbar. The board, sprint picker and backlog all follow it, and the last board picked is remembered. |
-| Text size | Also View › Bigger Text (⌘=), Smaller Text (⌘−), Actual Size Text (⌘0). |
+
+| Setting           | Notes                                                                                                                                                                                 |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Jira site         | Must be https.                                                                                                                                                                        |
+| Email / API token | Used for Basic auth. To change the token, paste a new one and save it.                                                                                                                |
+| Boards            | Any number. With more than one, a **Board** switcher appears at the left of the toolbar. The board, sprint picker and backlog all follow it, and the last board picked is remembered. |
+| Text size         | Also View › Bigger Text (⌘=), Smaller Text (⌘−), Actual Size Text (⌘0).                                                                                                               |
 
 Changing the site, email, token or boards reloads the board once you stop typing.
 
 ### Shortcuts
+
 - ⌘R refresh. The board also refreshes itself every 15 minutes.
 - ⇧⌘B backlog
 - ⇧⌘S starred issues
 
 ### Troubleshooting
+
 - **Couldn't load boards / 401:** check the email and token. The token must belong to that email's account.
 - **A board is missing from the list:** your account can't see it in Jira. Ask for access to the board's filter or project.
 - **Kanban boards** have no sprints, so they show open issues plus anything resolved in the last 14 days.
 
 ## Layout
+
 - `App/` app entry, scenes, menu commands
 - `Jira/` `JiraClient` (Basic auth, paging), Codable models
 - `Store/` `AppSettings` (connection settings), `BoardStore` (board state and filters; writes in `BoardStore+Actions`), `DetailStore`, `StarStore`, `InboxStore` (menu bar issues, assigned/mention notifications)
@@ -98,6 +109,7 @@ Changing the site, email, token or boards reloads the board once you stop typing
 The project uses Xcode's synchronized folders, so new `.swift` files under `JiraNative/` are picked up automatically.
 
 ## Roadmap
+
 1. ~~Settings, client, read-only board~~
 2. ~~People filter, stars, offline cache~~
 3. ~~Issue detail (ADF renderer)~~
@@ -108,6 +120,7 @@ The project uses Xcode's synchronized folders, so new `.swift` files under `Jira
 Don't test mutations (steps 4–5) against real issues.
 
 ## Development
+
 Open `JiraNative.xcodeproj` in Xcode and press ⌘R. Or from the command line:
 
 ```bash
