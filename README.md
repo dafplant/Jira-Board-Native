@@ -1,14 +1,52 @@
 # Nira
 
-SwiftUI macOS rewrite of `../jira-board`. Personal use, no dependencies.
-It calls Jira Cloud directly. The API token is kept in the login Keychain. Email, site and picked boards are in UserDefaults.
+A native macOS app for Jira Cloud boards.
 
-## Run
-Open `JiraNative.xcodeproj` in Xcode and press ⌘R. Or from the command line:
+- Sprint boards and the backlog, with a switcher for several boards
+- Drag cards to change status; assign, log work and comment (with mentions and images)
+- Issue details in their own windows or tabs, and starred issues
+- A menu bar icon with your issues, plus notifications when you're assigned or mentioned
 
+Nira talks to your Jira site directly, with your email and an API token. Nothing goes through a third-party server. The token is stored in your login keychain.
+
+Nira is an independent project, not made by or affiliated with Atlassian.
+
+## Install
+Requires macOS 15 (Sequoia) or later, on Apple silicon or Intel.
+
+**Homebrew:**
 ```bash
-xcodebuild -project JiraNative.xcodeproj -scheme JiraNative -derivedDataPath build build && open "build/Build/Products/Debug/Nira Dev.app"
+brew install --cask dafplant/tap/nira
 ```
+
+**Or download:** get `Nira-<version>.dmg` from [Releases](https://github.com/dafplant/Nira/releases/latest), open it and drag **Nira** to **Applications**.
+
+### First launch
+Nira isn't signed with an Apple Developer ID, so macOS blocks it the first time:
+
+1. Open Nira. macOS says it can't verify the app. Click **Done**.
+2. Open **System Settings › Privacy & Security** and scroll down to Security.
+3. Next to "Nira was blocked…", click **Open Anyway**, then confirm with your password or Touch ID.
+
+Or, in Terminal: `xattr -dr com.apple.quarantine /Applications/Nira.app`
+
+Then:
+- **Notifications:** allow them when asked, to be told when you're assigned or mentioned.
+- **Keychain:** when Nira asks to use the saved API token, enter your Mac password and click **Always Allow**.
+
+Nira also adds an icon to the menu bar.
+
+### Updating
+- **Homebrew:** `brew update && brew upgrade --cask nira`
+- **Download:** get the new DMG from Releases and replace the app in Applications.
+
+After each update, macOS blocks the new version once and the Keychain asks again. Repeat the first-launch steps.
+
+### Uninstalling
+- **Homebrew:** `brew uninstall --cask nira`. Add `--zap` to also remove settings.
+- **Download:** drag Nira from Applications to the Bin.
+
+The API token stays in the login keychain under `com.dafplant.nira`. Delete it in Keychain Access if you want it gone.
 
 ## Setup
 You need a Jira Cloud account with access to at least one board.
@@ -69,7 +107,19 @@ The project uses Xcode's synchronized folders, so new `.swift` files under `Jira
 
 Don't test mutations (steps 4–5) against real issues.
 
-## Release
-`scripts/release.sh <version>` builds a universal Release app into `build/release/`, packages `Nira-<version>.dmg` and writes the cask to `../homebrew-tap/Casks/nira.rb` (override with `TAP_DIR`). Add `--publish` to tag, push the tag, create the GitHub release and push the tap. Set `DEVELOPER_ID`, `TEAM_ID` and `NOTARY_PROFILE` to sign and notarize; without them the app is ad-hoc signed. See the header of the script.
+## Development
+Open `JiraNative.xcodeproj` in Xcode and press ⌘R. Or from the command line:
 
-Install: `brew install --cask dafplant/tap/nira`
+```bash
+xcodebuild -project JiraNative.xcodeproj -scheme JiraNative -derivedDataPath build build && open "build/Build/Products/Debug/Nira Dev.app"
+```
+
+Debug builds are a separate app, **Nira Dev** (`com.dafplant.nira.dev`), with their own settings and Keychain token. It can run alongside the installed Nira.
+
+### Release
+```bash
+scripts/release.sh 0.2.0 --publish
+```
+This builds a universal Release app into `build/release/`, packages `Nira-<version>.dmg`, tags and pushes `v<version>`, creates the GitHub release and pushes the updated cask to `../homebrew-tap` (override with `TAP_DIR`). Commit and push first: `--publish` needs a clean working tree. Without `--publish` it only builds the DMG and writes the cask locally.
+
+Set `DEVELOPER_ID`, `TEAM_ID` and `NOTARY_PROFILE` to sign and notarize. Without them the app is ad-hoc signed. See the header of the script.
