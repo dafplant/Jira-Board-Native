@@ -116,10 +116,4 @@ xcodebuild -project JiraNative.xcodeproj -scheme JiraNative -derivedDataPath bui
 
 Debug builds are a separate app, **Nira Dev** (`com.dafplant.nira.dev`), with their own settings and Keychain token. It can run alongside the installed Nira.
 
-### Release
-```bash
-scripts/release.sh 0.2.0 --publish
-```
-This builds a universal Release app into `build/release/`, packages `Nira-<version>.dmg`, tags and pushes `v<version>`, creates the GitHub release and pushes the updated cask to `../homebrew-tap` (override with `TAP_DIR`). Commit and push first: `--publish` needs a clean working tree. Without `--publish` it only builds the DMG and writes the cask locally.
-
-Set `DEVELOPER_ID`, `TEAM_ID` and `NOTARY_PROFILE` to sign and notarize. Without them the app is ad-hoc signed. See the header of the script.
+Releases are built with `scripts/release.sh`. See [RELEASING.md](RELEASING.md).
