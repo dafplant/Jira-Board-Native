@@ -98,7 +98,8 @@ final class InboxStore {
     // MARK: Assigned
 
     private func loadMine(_ client: JiraClient) async throws {
-        let jql = "assignee = currentUser() AND statusCategory != Done ORDER BY updated DESC"
+        // "For Release" sits in the Done category but is still work in flight.
+        let jql = "assignee = currentUser() AND (statusCategory != Done OR status = \"For Release\") ORDER BY updated DESC"
         let page: Page<Issue> = try await client.get(Self.searchPath(jql, fields: "summary,status,issuetype,priority,labels", max: 100))
         let issues = page.items
         let keys = Set(issues.map(\.key))
