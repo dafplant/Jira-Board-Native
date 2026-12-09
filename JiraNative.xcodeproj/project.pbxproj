@@ -175,15 +175,16 @@
 				ENABLE_PREVIEWS = YES;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = Nira;
+				INFOPLIST_KEY_CFBundleDisplayName = "Nira Dev";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
 				MARKETING_VERSION = 0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.dafplant.nira;
-				PRODUCT_NAME = Nira;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dafplant.nira.dev;
+				PRODUCT_MODULE_NAME = Nira;
+				PRODUCT_NAME = "Nira Dev";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;

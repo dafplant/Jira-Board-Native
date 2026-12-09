@@ -3,7 +3,8 @@ import Security
 
 /// Stores the Jira API token as a generic password in the login keychain.
 nonisolated enum Keychain {
-    static let service = "com.dafplant.nira"
+    /// Follows the bundle ID, so the Debug build (`com.dafplant.nira.dev`) has its own token.
+    static let service = Bundle.main.bundleIdentifier ?? "com.dafplant.nira"
 
     static func read(account: String, service: String = Self.service) -> String? {
         let query: [String: Any] = [

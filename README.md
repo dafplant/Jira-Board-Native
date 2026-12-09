@@ -7,7 +7,7 @@ It calls Jira Cloud directly. The API token is kept in the login Keychain. Email
 Open `JiraNative.xcodeproj` in Xcode and press ⌘R. Or from the command line:
 
 ```bash
-xcodebuild -project JiraNative.xcodeproj -scheme JiraNative -derivedDataPath build build && open build/Build/Products/Debug/Nira.app
+xcodebuild -project JiraNative.xcodeproj -scheme JiraNative -derivedDataPath build build && open "build/Build/Products/Debug/Nira Dev.app"
 ```
 
 ## Setup
