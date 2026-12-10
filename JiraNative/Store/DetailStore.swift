@@ -9,6 +9,8 @@ final class DetailStore {
 
     private let settings: AppSettings
     private var richFields: [JiraField]?
+    /// The site's Sprint custom field (its id differs per site), once fields are looked up.
+    private(set) var sprintFieldId: String?
     private var prefetched: [String: (at: Date, task: Task<IssueDetail, Error>)] = [:]
     private var images: [String: NSImage] = [:]
 
@@ -29,6 +31,7 @@ final class DetailStore {
             let all: [JiraField] = try await client().get("rest/api/3/field")
             let rich = all.filter(\.isRichText)
             richFields = rich
+            sprintFieldId = all.first(where: \.isSprint)?.id
             return rich
         } catch {
             return []
@@ -59,7 +62,7 @@ final class DetailStore {
         let client = try client()
         let rich = await richTextFields()
         let fields = (["summary", "description", "status", "assignee", "reporter", "priority", "issuetype",
-                       "comment", "parent", "labels", "attachment", "timetracking", estField] + rich.map(\.id))
+                       "comment", "parent", "labels", "attachment", "timetracking", "components", estField, sprintFieldId] + rich.map(\.id))
             .compactMap { $0 }.joined(separator: ",")
         let encoded = key.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? key
         return try await client.get("rest/api/3/issue/\(encoded)?fields=\(fields)")

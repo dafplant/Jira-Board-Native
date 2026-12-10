@@ -338,6 +338,30 @@ struct IssueDetailView: View {
                     }
                 }
             }
+            field("Components") {
+                Text(d.components.isEmpty ? "—" : d.components.joined(separator: ", "))
+            }
+            if details.sprintFieldId != nil {
+                let sprints = d.sprints(field: details.sprintFieldId)
+                field("Sprint") {
+                    if sprints.isEmpty {
+                        Text("—")
+                    } else {
+                        VStack(alignment: .leading, spacing: 2) {
+                            ForEach(sprints.reversed()) { sprint in
+                                HStack(spacing: 6) {
+                                    Text(sprint.name).foregroundStyle(sprint.state == "closed" ? Theme.muted : .primary)
+                                    if let state = sprint.state, state != "closed" {
+                                        Text(state.uppercased())
+                                            .font(.ui(.caption2).weight(.semibold))
+                                            .foregroundStyle(Theme.muted)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             if !f.labels.isEmpty {
                 field("Labels") {
                     HStack(spacing: 4) {

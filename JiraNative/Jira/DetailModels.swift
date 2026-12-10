@@ -8,6 +8,7 @@ nonisolated struct IssueDetail: Decodable, Sendable {
     var attachments: [Attachment]
     var reporter: JiraUser?
     var timeTracking: TimeTracking?
+    var components: [String]
 
     private nonisolated struct Extras: Decodable {
         nonisolated struct Fields: Decodable {
@@ -16,6 +17,7 @@ nonisolated struct IssueDetail: Decodable, Sendable {
             var attachment: [Attachment]?
             var reporter: JiraUser?
             var timetracking: TimeTracking?
+            var components: [IssueFields.Named]?
         }
         var fields: Fields
     }
@@ -28,6 +30,16 @@ nonisolated struct IssueDetail: Decodable, Sendable {
         reporter = x.reporter
         // Jira returns an empty object when time tracking has never been used.
         timeTracking = x.timetracking.flatMap { $0.isEmpty ? nil : $0 }
+        components = (x.components ?? []).map(\.name)
+    }
+
+    /// The issue's sprints from the site's Sprint field, oldest first.
+    func sprints(field: String?) -> [Sprint] {
+        guard let field else { return [] }
+        return (issue.fields.extra[field]?.array ?? []).compactMap { s in
+            guard let id = s["id"]?.number, let name = s["name"]?.string else { return nil }
+            return Sprint(id: Int(id), name: name, state: s["state"]?.string)
+        }
     }
 }
 
@@ -68,4 +80,5 @@ nonisolated struct JiraField: Decodable, Sendable {
     var schema: Schema?
 
     var isRichText: Bool { schema?.custom?.hasSuffix(":textarea") == true }
+    var isSprint: Bool { schema?.custom == "com.pyxis.greenhopper.jira:gh-sprint" }
 }
