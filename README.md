@@ -98,6 +98,20 @@ Changing the site, email, token or boards reloads the board once you stop typing
 - **A board is missing from the list:** your account can't see it in Jira. Ask for access to the board's filter or project.
 - **Kanban boards** have no sprints, so they show open issues plus anything resolved in the last 14 days.
 
+## Limitations
+
+Nira covers day-to-day board work. For anything else, use the Jira site. Right-click a card for **Open in Jira**, or use the Jira button in an issue window.
+
+- **No creating issues.** You can't create issues, subtasks or epics, and you can't clone or delete issues.
+- **No editing fields.** Summary, description, priority, labels, components, story points, due date, links and custom fields are read-only. Only status (via transitions), assignee and remaining estimate can change.
+- **No planning.** You can't rank issues, move them between sprints and the backlog, or start, complete or edit sprints. The backlog is read-only.
+- **Active sprint only.** The board can't show closed sprints or reports (burndown, velocity and so on).
+- **Simple search.** The search box filters the loaded issues by text and assignee. You can't write JQL or use saved filters, quick filters or swimlanes.
+- **Basic comments.** Comments are plain text with mentions and images. A comment with other formatting (tables, code, lists and so on) must be edited in Jira.
+- **No attachment management.** You can view and open attachments. You can only add images, inside a comment, and you can't delete attachments.
+- **No watching or voting.** Stars are local to Nira, not Jira watchers.
+- **Jira Cloud only.** Nira doesn't support Jira Server or Data Center, Jira Service Management queues, or Confluence.
+
 ## Layout
 
 - `App/` app entry, scenes, menu commands
