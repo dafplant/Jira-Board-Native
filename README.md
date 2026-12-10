@@ -130,3 +130,7 @@ xcodebuild -project JiraNative.xcodeproj -scheme JiraNative -derivedDataPath bui
 Debug builds are a separate app, **Nira Dev** (`com.dafplant.nira.dev`), with their own settings and Keychain token. It can run alongside the installed Nira.
 
 Releases are built with `scripts/release.sh`. See [RELEASING.md](RELEASING.md).
+
+## License
+
+MIT. See [LICENSE](LICENSE).
