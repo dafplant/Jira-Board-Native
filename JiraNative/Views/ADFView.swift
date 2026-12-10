@@ -173,22 +173,71 @@ struct ADFTable: View {
     let node: JSONValue
 
     var body: some View {
+        let widths = columnWidths
+        // A horizontal ScrollView proposes no width, so cells must get explicit widths:
+        // otherwise text is measured on one line, then wrapped, and overflows its row.
         ScrollView(.horizontal) {
             Grid(alignment: .topLeading, horizontalSpacing: 0, verticalSpacing: 0) {
                 ForEach(Array(node.content.enumerated()), id: \.offset) { _, row in
                     GridRow {
-                        ForEach(Array(row.content.enumerated()), id: \.offset) { _, cell in
-                            ADFBlocks(nodes: cell.content, spacing: 4)
+                        ForEach(Array(Self.placed(row).enumerated()), id: \.offset) { _, p in
+                            ADFBlocks(nodes: p.cell.content, spacing: 4)
+                                .fixedSize(horizontal: false, vertical: true)
                                 .padding(6)
-                                .frame(minWidth: 60, maxWidth: 320, maxHeight: .infinity, alignment: .topLeading)
-                                .background(cell.nodeType == "tableHeader" ? Theme.panel : .clear)
+                                .frame(width: widths[p.column..<min(p.column + p.span, widths.count)].reduce(0, +),
+                                       alignment: .topLeading)
+                                .frame(maxHeight: .infinity, alignment: .topLeading)
+                                .background(p.cell.nodeType == "tableHeader" ? Theme.panel : .clear)
                                 .border(Theme.border, width: 1)
-                                .gridCellColumns(max(1, Int(cell.attrs?["colspan"]?.number ?? 1)))
+                                .gridCellColumns(p.span)
                         }
                     }
                 }
             }
+            // Size rows to their content; otherwise the ScrollView's height is spread across
+            // rows (padding some, cutting off the last) because cells stretch to fill.
+            .fixedSize()
         }
+    }
+
+    private static func span(_ cell: JSONValue) -> Int { max(1, Int(cell.attrs?["colspan"]?.number ?? 1)) }
+
+    /// Each cell with its starting column and colspan.
+    private static func placed(_ row: JSONValue) -> [(cell: JSONValue, column: Int, span: Int)] {
+        var column = 0
+        return row.content.map { cell in
+            defer { column += span(cell) }
+            return (cell, column, span(cell))
+        }
+    }
+
+    /// Per-column width: Jira's stored `colwidth` when present, else estimated from the text.
+    private var columnWidths: [CGFloat] {
+        var widths: [CGFloat] = []
+        for row in node.content {
+            for p in Self.placed(row) {
+                while widths.count < p.column + p.span { widths.append(60) }
+                let stored = p.cell.attrs?["colwidth"]?.array.compactMap(\.number) ?? []
+                for i in 0..<p.span {
+                    let w: CGFloat
+                    if i < stored.count { w = CGFloat(stored[i]) }
+                    else if p.span == 1 { w = Self.estimatedWidth(Self.plainText(p.cell)) }
+                    else { continue }
+                    widths[p.column + i] = max(widths[p.column + i], min(max(w, 60), 480))
+                }
+            }
+        }
+        return widths
+    }
+
+    private static func estimatedWidth(_ text: String) -> CGFloat {
+        let longestWord = text.split(whereSeparator: \.isWhitespace).map(\.count).max() ?? 0
+        let ideal = CGFloat(text.count) * 7 + 16
+        return min(max(ideal, CGFloat(longestWord) * 8 + 16), 360)
+    }
+
+    private static func plainText(_ node: JSONValue) -> String {
+        node["text"]?.string ?? node.content.map(plainText).joined(separator: " ")
     }
 }
 
